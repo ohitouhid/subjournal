@@ -122,7 +122,7 @@ input[type="color"] { padding: var(--space-2xs); height: var(--control-h); }
 ::placeholder { color: var(--color-muted); opacity: 0.85; }
 .card ::placeholder, dialog ::placeholder { color: var(--color-card-muted); }
 label { display: grid; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); }
-dialog label { color: var(--color-card-muted); }
+dialog label, .card label { color: var(--color-card-muted); }
 @media (pointer: coarse) { button, .btn, input, select { min-height: 44px; } .link { min-height: 44px; } }
 
 /* ---------- category colour coding + status ---------- */
@@ -233,6 +233,30 @@ dialog form { padding: var(--space-lg); display: grid; gap: var(--space-md); }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
+/* ---------- sign-in ---------- */
+.auth { min-height: 100dvh; display: grid; place-items: center;
+        padding: calc(var(--space-xl) + env(safe-area-inset-top)) var(--space-md) calc(var(--space-xl) + env(safe-area-inset-bottom)); }
+.auth-inner { width: min(27rem, 100%); display: grid; gap: var(--space-lg); }
+.auth-head { font-size: var(--text-3xl); max-width: 14ch; }
+.auth-card { padding: var(--space-lg); }
+.auth-card > div, .auth-card form { display: grid; gap: var(--space-md); }
+.auth-card .primary { width: 100%; }
+.auth-card .actions .primary { width: auto; }
+.google-btn { width: 100%; background: var(--color-card) !important; }
+.google-btn svg { width: 20px; height: 20px; }
+.google-btn:hover { background: var(--color-card-2) !important; }
+.or { display: flex; align-items: center; gap: var(--space-sm); color: var(--color-card-muted); font-size: var(--text-sm); font-weight: 700; }
+.or::before, .or::after { content: ""; flex: 1; border-top: var(--rule-hair) solid var(--color-card-rule); }
+.auth-error { color: var(--color-danger); font-size: var(--text-sm); font-weight: 700; }
+.auth-note { color: var(--color-on-ink); font-size: var(--text-sm); font-weight: 700; }
+.auth-error:empty, .auth-note:empty { display: none; }
+.auth-alt { color: var(--color-card-muted); font-size: var(--text-sm); }
+.auth-card .link { justify-self: start; padding-inline: 0; }
+.auth-fine { color: var(--color-muted); font-size: var(--text-sm); max-width: 46ch; }
+.me { width: var(--control-h); min-width: var(--control-h); padding: 0; border-radius: var(--radius-pill); flex-shrink: 0;
+      background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); font: 800 var(--text-md)/1 var(--font-display); }
+.me:hover { background: var(--color-accent-2); border-color: var(--color-accent-2); }
+
 /* ---------- tablets ---------- */
 @media (max-width: 60rem) {
   .summary { grid-template-columns: minmax(0, 1fr); }
@@ -280,14 +304,50 @@ dialog form { padding: var(--space-lg); display: grid; gap: var(--space-md); }
 </style>
 </head>
 <body>
-<header class="topbar">
+<div id="auth" class="auth">
+  <div class="auth-inner">
+    <p class="wordmark">SubJournal</p>
+    <h1 class="auth-head">Know what you pay for, and when it renews.</h1>
+    <div class="card auth-card">
+      <p id="auth-loading" class="meta" role="status">Loading your account…</p>
+      <div id="auth-forms" hidden>
+        <h2 id="auth-title">Create your account</h2>
+        <button type="button" class="google-btn" id="auth-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+        <p class="or">or with email</p>
+        <form id="auth-form" novalidate>
+          <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" required></label>
+          <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <p class="help" id="pw-hint">At least 8 characters.</p>
+          <p class="auth-error" id="auth-error" role="alert"></p>
+          <p class="auth-note" id="auth-note" role="status"></p>
+          <button type="submit" class="primary" id="auth-submit">Create account</button>
+        </form>
+        <p class="auth-alt"><span id="auth-switch-text">Already have an account?</span>
+          <button type="button" class="link" id="auth-switch">Sign in</button></p>
+        <button type="button" class="link" id="auth-forgot" hidden>Forgot your password?</button>
+      </div>
+      <div id="auth-verify" hidden>
+        <h2>Check your email</h2>
+        <p>We sent a link to <b id="verify-email"></b>. Open it to confirm your address, then come back here.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="verify-done">I’ve confirmed it</button>
+          <button type="button" id="verify-resend">Send the link again</button>
+        </div>
+        <button type="button" class="link" id="verify-signout">Use a different account</button>
+      </div>
+    </div>
+    <p class="auth-fine">Your subscriptions are saved to your account so they’re on every device you sign in on.
+      SubJournal never asks for the passwords of the services you track.</p>
+  </div>
+</div>
+<header class="topbar" hidden>
   <div class="topbar-inner">
     <a class="wordmark" href="#mine" aria-label="SubJournal, my subscriptions">SubJournal</a>
     <nav aria-label="Sections">
       <button type="button" data-view="mine" aria-current="page"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="tab-long">My subscriptions</span><span class="tab-short">Mine</span></button>
       <button type="button" data-view="catalog"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span class="tab-long">Browse &amp; subscribe</span><span class="tab-short">Browse</span></button>
       <button type="button" data-view="scan"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg><span class="tab-long">Scan email</span><span class="tab-short">Scan</span></button>
-      <button type="button" data-view="compiler"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8 12 3.5Z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/></svg><span class="tab-long">Catalog builder</span><span class="tab-short">Builder</span></button>
+      <button type="button" data-view="compiler"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8 12 3.5Z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/></svg><span class="tab-long">Account &amp; catalog</span><span class="tab-short">Account</span></button>
     </nav>
     <label class="currency">Currency
       <select id="currency">
@@ -295,10 +355,11 @@ dialog form { padding: var(--space-lg); display: grid; gap: var(--space-md); }
         <option>AUD</option><option>INR</option><option>JPY</option><option>BDT</option>
       </select>
     </label>
+    <button type="button" class="me" id="me-btn" aria-label="Your account">?</button>
   </div>
 </header>
 
-<main>
+<main hidden>
   <!-- ============ MY SUBSCRIPTIONS ============ -->
   <div id="view-mine">
     <div class="page-head">
@@ -348,7 +409,7 @@ dialog form { padding: var(--space-lg); display: grid; gap: var(--space-md); }
       <div>
         <h1>Find subscriptions in your email</h1>
         <p class="meta">SubJournal looks for receipts, renewal notices, free trials and cancellation emails, then suggests subscriptions
-          for you to confirm. Emails are read <b>inside this browser only</b>; nothing is uploaded anywhere.</p>
+          for you to confirm. Emails are read <b>inside this browser only</b> and never uploaded; only the subscriptions you add are saved to your account.</p>
       </div>
       <label class="currency">Look back
         <select id="scan-months">
@@ -396,8 +457,16 @@ dialog form { padding: var(--space-lg); display: grid; gap: var(--space-md); }
 
   <!-- ============ CATALOG BUILDER ============ -->
   <div id="view-compiler" hidden>
-    <div class="page-head"><h1>Catalog builder</h1></div>
-    <section class="block" style="padding-top:0">
+    <div class="page-head"><h1>Account &amp; catalog</h1></div>
+    <section class="block" style="padding-top:0" aria-labelledby="acct-h">
+      <h2 id="acct-h">Your account</h2>
+      <p class="meta">Signed in as <b id="me-email"></b>. Your subscriptions sync to every device you sign in on.</p>
+      <div class="actions">
+        <button type="button" id="sign-out">Sign out</button>
+        <button type="button" class="danger" id="delete-account">Delete account</button>
+      </div>
+    </section>
+    <section class="block">
       <h2>Your custom services</h2>
       <p class="meta">Services you’ve added to the catalog yourself. Share them by exporting a <b>catalog pack</b> (a JSON file) that anyone can import.</p>
       <div id="custom-table"></div>
@@ -410,7 +479,7 @@ dialog form { padding: var(--space-lg); display: grid; gap: var(--space-md); }
     </section>
     <section class="block">
       <h2>Back up and restore</h2>
-      <p class="meta">Your data lives only in this browser. Export a full backup to move it to another device.</p>
+      <p class="meta">Your subscriptions are saved to your account. Export a backup to keep a copy of your own, or restore one.</p>
       <div class="actions">
         <button type="button" id="export-all">Export full backup</button>
         <label class="btn">Restore backup
@@ -624,14 +693,23 @@ const PER_MONTH_KEYS = ["weekly", "monthly", "quarterly", "yearly"];
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
 /* ---------------- storage ---------------- */
-const KEY = "subhub.v1"; /* storage key kept from the old SubHub name so saved data carries over */
+/* Data lives in the signed-in user's account; the module script at the end of the page provides cloudSave. */
+const LEGACY_KEY = "subhub.v1"; /* data saved on a device before SubJournal had accounts */
 const defaultState = () => ({ subs: [], custom: [], accounts: {}, currency: "USD" });
-let state;
-try { state = Object.assign(defaultState(), JSON.parse(localStorage.getItem(KEY) || "{}")); }
-catch { state = defaultState(); }
-const save = () => {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); }
-  catch { if (!save.warned) { save.warned = true; toast("Storage is blocked here: changes won't persist. Use Export backup."); } }
+let state = defaultState();
+const save = () => window.cloudSave?.(state);
+const SJ = {
+  load(data) {
+    state = Object.assign(defaultState(), data || {});
+    $("#currency").value = state.currency;
+    $("#g-client").value = state.gmailClientId || "";
+    render();
+  },
+  legacy() {
+    try { const d = JSON.parse(localStorage.getItem(LEGACY_KEY) || "null"); return d && (d.subs?.length || d.custom?.length) ? d : null; }
+    catch { return null; }
+  },
+  clearLegacy() { try { localStorage.removeItem(LEGACY_KEY); } catch {} },
 };
 
 /* Custom services override built-ins that share their id. */
@@ -1406,6 +1484,183 @@ document.addEventListener("click", e => {
 
 rollRenewals();
 showView(location.hash.slice(1));
+</script>
+<script type="module">
+/* Accounts: Firebase Authentication (Google, or email and password with a confirmed address) and one Firestore
+   document per user holding their SubJournal data. The web config below is public by design; the database
+   rules in firestore.rules are what keep each person's data to themselves. */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, deleteUser, reload }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, deleteDoc,
+  serverTimestamp, terminate, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const FIREBASE_CONFIG = { apiKey: "", authDomain: "", projectId: "", appId: "" };
+
+const $ = s => document.querySelector(s);
+const show = mode => {
+  const app = mode === "app";
+  $("#auth").hidden = app; $(".topbar").hidden = !app; $("main").hidden = !app;
+  $("#auth-loading").hidden = mode !== "loading"; $("#auth-forms").hidden = mode !== "forms"; $("#auth-verify").hidden = mode !== "verify";
+};
+const say = (msg, el = "#auth-error") => { $("#auth-error").textContent = ""; $("#auth-note").textContent = ""; if (msg) $(el).textContent = msg; };
+
+if (!FIREBASE_CONFIG.apiKey) {
+  $("#auth-loading").textContent = "Accounts aren’t switched on yet: this copy of SubJournal has no Firebase project connected.";
+  throw new Error("SubJournal: FIREBASE_CONFIG is empty");
+}
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+const MESSAGES = {
+  "auth/email-already-in-use": "There’s already an account with this email. Sign in instead.",
+  "auth/invalid-credential": "That email and password don’t match an account.",
+  "auth/wrong-password": "That email and password don’t match an account.",
+  "auth/user-not-found": "That email and password don’t match an account.",
+  "auth/invalid-email": "That email address doesn’t look right.",
+  "auth/weak-password": "Use a password of at least 8 characters.",
+  "auth/too-many-requests": "Too many tries. Wait a few minutes, or reset your password.",
+  "auth/network-request-failed": "No connection. Check your internet and try again.",
+  "auth/account-exists-with-different-credential": "This email already signs in another way. Use that instead.",
+  "auth/user-disabled": "This account has been turned off.",
+};
+const QUIET = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);
+const fail = e => { if (!QUIET.has(e.code)) say(MESSAGES[e.code] || `Something went wrong (${e.code || e.message}).`); };
+async function busy(fn) {
+  const btns = document.querySelectorAll("#auth button");
+  btns.forEach(b => b.disabled = true);
+  try { await fn(); } catch (e) { fail(e); } finally { btns.forEach(b => b.disabled = false); }
+}
+
+/* ---- the sign-in screen: one form that creates an account or signs in ---- */
+let mode;
+function setMode(m) {
+  mode = m; say("");
+  const create = m === "create";
+  $("#auth-title").textContent = create ? "Create your account" : "Welcome back";
+  $("#auth-submit").textContent = create ? "Create account" : "Sign in";
+  $("#auth-switch-text").textContent = create ? "Already have an account?" : "New to SubJournal?";
+  $("#auth-switch").textContent = create ? "Sign in" : "Create an account";
+  $("#auth-forgot").hidden = create; $("#pw-hint").hidden = !create;
+  $("#auth-form").password.autocomplete = create ? "new-password" : "current-password";
+}
+setMode(localStorage.getItem("subjournal.hasAccount") ? "signin" : "create");
+$("#auth-switch").onclick = () => setMode(mode === "create" ? "signin" : "create");
+
+$("#auth-google").onclick = () => busy(async () => {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try { await signInWithPopup(auth, provider); }
+  catch (e) { if (e.code === "auth/popup-blocked") await signInWithRedirect(auth, provider); else throw e; }
+});
+$("#auth-form").onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, email = f.email.value.trim(), password = f.password.value;
+  busy(async () => {
+    if (mode === "create") {
+      const { user } = await createUserWithEmailAndPassword(auth, email, password);
+      await sendEmailVerification(user);
+    } else await signInWithEmailAndPassword(auth, email, password);
+  });
+};
+$("#auth-forgot").onclick = () => {
+  const email = $("#auth-form").email.value.trim();
+  if (!email) return say("Enter your email above first, then choose Forgot your password.");
+  busy(async () => { await sendPasswordResetEmail(auth, email);
+    say(`If there’s an account for ${email}, a link to reset the password is on its way.`, "#auth-note"); });
+};
+
+/* ---- confirming an email address ---- */
+$("#verify-done").onclick = () => busy(async () => {
+  await reload(auth.currentUser);
+  if (!auth.currentUser.emailVerified) return say("Not confirmed yet. Open the link in the email, then try again.");
+  await auth.currentUser.getIdToken(true); // the database rules read the refreshed "confirmed" flag
+  enter(auth.currentUser);
+});
+$("#verify-resend").onclick = () => busy(async () => {
+  await sendEmailVerification(auth.currentUser);
+  say("Sent. Check your inbox, and your spam folder.", "#auth-note");
+});
+$("#verify-signout").onclick = () => busy(leave);
+
+/* ---- your data, synced ---- */
+let unsub = null, ref = null, pending = null, timer = null, lastJson = "";
+function flush() {
+  clearTimeout(timer);
+  if (!ref || !pending) return;
+  lastJson = JSON.stringify(pending); pending = null;
+  setDoc(ref, { data: lastJson, updated: serverTimestamp(), v: 1 })
+    .catch(e => toast(`Couldn’t save to your account (${e.code}). Your change is kept on this device for now.`));
+}
+window.cloudSave = st => { pending = st; clearTimeout(timer); timer = setTimeout(flush, 500); };
+addEventListener("pagehide", flush);
+
+function enter(user) {
+  localStorage.setItem("subjournal.hasAccount", "1");
+  $("#me-email").textContent = user.email;
+  $("#me-btn").textContent = (user.displayName || user.email || "?").trim()[0].toUpperCase();
+  $("#me-btn").setAttribute("aria-label", `Your account, ${user.email}`);
+  if (!unsub) {
+    ref = doc(db, "users", user.uid);
+    let first = true;
+    unsub = onSnapshot(ref, snap => {
+      if (snap.metadata.hasPendingWrites) return;
+      if (!snap.exists()) {
+        if (snap.metadata.fromCache || !first) return; // offline: wait for the server before treating the account as new
+        first = false;
+        const legacy = SJ.legacy();
+        if (legacy && confirm(`This device has ${legacy.subs?.length || 0} subscriptions saved before SubJournal had accounts. Add them to your account?`)) {
+          SJ.load(legacy); SJ.clearLegacy();
+        } else SJ.load(null);
+        window.cloudSave(state); flush();
+        return;
+      }
+      first = false;
+      const json = snap.data().data;
+      if (json === lastJson) return; // our own save coming back
+      lastJson = json;
+      try { SJ.load(JSON.parse(json)); } catch { toast("Your saved data couldn’t be read."); }
+    }, e => toast(`Couldn’t load your data (${e.code}).`));
+  }
+  show("app");
+}
+async function leave() {
+  flush();
+  await signOut(auth);
+  try { await terminate(db); await clearIndexedDbPersistence(db); } catch {}
+  location.reload(); // starts clean, with nothing of this account left on the device
+}
+
+onAuthStateChanged(auth, user => {
+  if (!user) return show("forms");
+  const passwordOnly = user.providerData.every(p => p.providerId === "password");
+  if (passwordOnly && !user.emailVerified) { $("#verify-email").textContent = user.email; return show("verify"); }
+  enter(user);
+});
+
+/* ---- the account section ---- */
+$("#me-btn").onclick = () => { location.hash = "compiler"; requestAnimationFrame(() => $("#acct-h").scrollIntoView({ block: "start" })); };
+$("#sign-out").onclick = leave;
+$("#delete-account").onclick = async () => {
+  const user = auth.currentUser;
+  if (Date.now() - Date.parse(user.metadata.lastSignInTime) > 4 * 60e3) {
+    alert("For your security, sign in again, then delete your account straight away.");
+    return leave();
+  }
+  if (!confirm("Delete your SubJournal account and everything saved in it? This can’t be undone. It doesn’t cancel any subscriptions with their providers.")) return;
+  try {
+    clearTimeout(timer); pending = null;
+    unsub?.(); unsub = null;
+    await deleteDoc(ref);
+    await deleteUser(user);
+    localStorage.removeItem("subjournal.hasAccount");
+    try { await terminate(db); await clearIndexedDbPersistence(db); } catch {}
+    alert("Your account and its data are deleted.");
+    location.reload();
+  } catch (e) { toast(`Couldn’t delete the account (${e.code}). Sign in again and retry.`); }
+};
 </script>
 </body>
 </html>

@@ -1,0 +1,16 @@
+rules_version = '2';
+// SubJournal: each signed-in person can read and write only their own document, users/{their uid},
+// and only once their email address is confirmed (Google sign-ins always are).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid
+                          && request.auth.token.email_verified == true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.auth.token.email_verified == true
+                            && request.resource.data.keys().hasOnly(["data", "updated", "v"])
+                            && request.resource.data.data is string
+                            && request.resource.data.data.size() < 900000;
+    }
+  }
+}

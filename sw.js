@@ -1,16 +1,16 @@
 /* SubJournal offline cache. Bump VERSION whenever index.html or an icon changes, so installed copies update. */
-const VERSION = "subjournal-v4";
+const VERSION = "subjournal-v5";
 const APP = ["./", "./index.html", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png",
   "./fonts/gabarito.woff2", "./fonts/manrope.woff2"];
-const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+const LIB = "subjournal-lib";
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== "subjournal-fonts").map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== LIB).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
@@ -29,13 +29,13 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
     return;
   }
-  // The Epilogue and Plex Mono fonts: cached after the first visit so the app looks the same offline.
-  if (FONT_HOSTS.includes(url.hostname)) {
-    e.respondWith(caches.open("subjournal-fonts").then(async c => {
+  // The Firebase SDK files (versioned URLs): cached after the first visit so the app opens offline.
+  if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) {
+    e.respondWith(caches.open(LIB).then(async c => {
       const hit = await c.match(req);
       const net = fetch(req).then(res => { c.put(req, res.clone()); return res; }).catch(() => hit);
       return hit || net;
     }));
   }
-  // Anything else (Google sign-in, the Gmail API) goes straight to the network, never cached.
+  // Anything else (sign-in, the database, the Gmail API) goes straight to the network, never cached.
 });
