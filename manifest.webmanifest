@@ -1,6 +1,6 @@
 {
-  "name": "SubHub",
-  "short_name": "SubHub",
+  "name": "SubJournal",
+  "short_name": "SubJournal",
   "description": "Track your subscriptions, what they cost and when they renew, with links to each service's own account page.",
   "id": "./",
   "start_url": "./#mine",

@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SubHub: Subscription Manager</title>
+<title>SubJournal: Subscription Manager</title>
 <meta name="description" content="Track your subscriptions, what they cost and when they renew, with links to each service's own account page.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#fdfdfb">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="SubHub">
+<meta name="apple-mobile-web-app-title" content="SubJournal">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -235,7 +235,7 @@ dialog .help { color: var(--color-muted); font-size: var(--text-sm); }
 <body>
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="wordmark" href="#mine" aria-label="SubHub, my subscriptions">SubHub</a>
+    <a class="wordmark" href="#mine" aria-label="SubJournal, my subscriptions">SubJournal</a>
     <nav aria-label="Sections">
       <button type="button" data-view="mine" aria-current="page">My subscriptions</button>
       <button type="button" data-view="catalog">Browse &amp; subscribe</button>
@@ -294,7 +294,7 @@ dialog .help { color: var(--color-muted); font-size: var(--text-sm); }
     <div class="page-head">
       <div>
         <h1>Find subscriptions in your email</h1>
-        <p class="meta">SubHub looks for receipts, renewal notices, free trials and cancellation emails, then suggests subscriptions
+        <p class="meta">SubJournal looks for receipts, renewal notices, free trials and cancellation emails, then suggests subscriptions
           for you to confirm. Emails are read <b>inside this browser only</b>; nothing is uploaded anywhere.</p>
       </div>
       <label class="currency">Look back
@@ -331,7 +331,7 @@ dialog .help { color: var(--color-muted); font-size: var(--text-sm); }
             <li>Under <i>OAuth consent screen</i>, choose <i>External</i> and add your own Gmail address as a <i>test user</i>.</li>
             <li>Under <i>Credentials</i>, <i>Create credentials</i>, <i>OAuth client ID</i>, <i>Web application</i>, add
               <code id="g-origin">http://localhost:8000</code> as an authorized JavaScript origin. Copy the client ID.</li>
-            <li id="g-local-step">Google only allows sign-in from a web address, not a file. In Terminal, in the SubHub folder, run
+            <li id="g-local-step">Google only allows sign-in from a web address, not a file. In Terminal, in the SubJournal folder, run
               <code>python3 -m http.server 8000</code> and open <code>http://localhost:8000</code>.</li>
             <li>Paste the client ID above and click the button.</li>
           </ol></details>
@@ -369,7 +369,7 @@ dialog .help { color: var(--color-muted); font-size: var(--text-sm); }
       <h2>Catalog pack format</h2>
       <p class="meta">You can also write packs by hand. Entries with an <code>id</code> that already exists get updated; new ones get added.</p>
       <pre>{
-  "subhubPack": 1,
+  "subjournalPack": 1,
   "name": "My streaming picks",
   "services": [
     {
@@ -457,9 +457,9 @@ dialog .help { color: var(--color-muted); font-size: var(--text-sm); }
 <dialog id="acct-dialog" aria-labelledby="acct-title">
   <form method="dialog" id="acct-form">
     <h2 id="acct-title">Connect account</h2>
-    <p class="help">Enter the email or username you use for this service. SubHub saves it so you know which
+    <p class="help">Enter the email or username you use for this service. SubJournal saves it so you know which
       account each subscription is on, and opens the service’s own account page for you to sign in.
-      SubHub never asks for or stores your password.</p>
+      SubJournal never asks for or stores your password.</p>
     <label>Account email or username<input name="account" autocomplete="off" placeholder="you@example.com"></label>
     <div class="dialog-actions">
       <button type="button" class="danger" id="acct-remove" hidden>Disconnect</button>
@@ -571,7 +571,7 @@ const PER_MONTH_KEYS = ["weekly", "monthly", "quarterly", "yearly"];
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
 /* ---------------- storage ---------------- */
-const KEY = "subhub.v1";
+const KEY = "subhub.v1"; /* storage key kept from the old SubHub name so saved data carries over */
 const defaultState = () => ({ subs: [], custom: [], accounts: {}, currency: "USD" });
 let state;
 try { state = Object.assign(defaultState(), JSON.parse(localStorage.getItem(KEY) || "{}")); }
@@ -860,7 +860,7 @@ subForm.addEventListener("submit", e => {
   toast(editingSub ? "Subscription updated" : "Subscription added");
 });
 $("#sub-delete").onclick = () => {
-  if (!confirm("Remove this subscription from SubHub? (This does not cancel it with the provider.)")) return;
+  if (!confirm("Remove this subscription from SubJournal? (This does not cancel it with the provider.)")) return;
   state.subs = state.subs.filter(s => s !== editingSub);
   save(); subDlg.close(); render(); toast("Removed");
 };
@@ -914,7 +914,7 @@ function readJson(input, cb) {
 
 $("#export-pack").onclick = () => {
   if (!state.custom.length) return toast("Add a service first");
-  download("subhub-catalog-pack.json", { subhubPack: 1, name: "My SubHub catalog", exported: new Date().toISOString(),
+  download("subjournal-catalog-pack.json", { subjournalPack: 1, name: "My SubJournal catalog", exported: new Date().toISOString(),
     services: state.custom.map(({ id, name, category, color, signupUrl, manageUrl, cancelUrl, notes, plans, senders }) =>
       ({ id, name, category, color, signupUrl, manageUrl, cancelUrl, notes, senders: senders || [],
          plans: (plans || []).map(([name, price, cycle]) => ({ name, price, cycle })) })) });
@@ -940,9 +940,9 @@ $("#import-pack").onchange = e => readJson(e.target, data => {
   toast(`Pack imported: ${added} added, ${updated} updated${skipped ? `, ${skipped} skipped (invalid)` : ""}`);
 });
 
-$("#export-all").onclick = () => download(`subhub-backup-${new Date().toISOString().slice(0,10)}.json`, { subhubBackup: 1, ...state });
+$("#export-all").onclick = () => download(`subjournal-backup-${new Date().toISOString().slice(0,10)}.json`, { subjournalBackup: 1, ...state });
 $("#import-all").onchange = e => readJson(e.target, data => {
-  if (!data.subhubBackup || !Array.isArray(data.subs)) return alert("That isn't a SubHub backup file.");
+  if (!(data.subjournalBackup || data.subhubBackup) || !Array.isArray(data.subs)) return alert("That isn't a SubJournal backup file.");
   if (!confirm("Replace all current data with this backup?")) return;
   state = Object.assign(defaultState(), { subs: data.subs, custom: data.custom || [], accounts: data.accounts || {}, currency: data.currency || "USD" });
   $("#currency").value = state.currency; save(); render(); toast("Backup restored");
@@ -1183,7 +1183,7 @@ async function scanGmail() {
   const clientId = $("#g-client").value.trim();
   if (!clientId) return alert("Paste your Google OAuth client ID first (see the one-time setup steps).");
   if (!/^https?:$/.test(location.protocol))
-    return alert("Google sign-in only works when SubHub is opened from a web address such as http://localhost:8000, not as a file. See step 4 of the setup.");
+    return alert("Google sign-in only works when SubJournal is opened from a web address such as http://localhost:8000, not as a file. See step 4 of the setup.");
   state.gmailClientId = clientId; save();
   try {
     scanStatus("Waiting for Google sign-in…");

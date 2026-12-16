@@ -1,11 +1,11 @@
-# SubHub
+# SubJournal
 
 Keep track of your subscriptions: what each one costs, when it renews, and a direct link to the service's own account page to change or cancel it.
 
 ## What it does
 
 - **My subscriptions:** every subscription on one ruled line, showing its status, next renewal, price and cost per month, with the monthly and yearly totals.
-- **Browse & subscribe:** a catalog of common services with typical plan prices. Pick a plan and the service's sign-up page opens while SubHub adds the plan to your list.
+- **Browse & subscribe:** a catalog of common services with typical plan prices. Pick a plan and the service's sign-up page opens while SubJournal adds the plan to your list.
 - **Scan email:** finds subscriptions in your email (receipts, renewals, trials, cancellations) and lets you review them before anything is added.
   - Import `.mbox`, `.eml` or `.emlx` files exported from any mail app: Apple Mail/iCloud, Google Takeout, Outlook, Thunderbird.
   - Or connect Gmail with your own Google OAuth client ID (see below).
@@ -13,13 +13,13 @@ Keep track of your subscriptions: what each one costs, when it renews, and a dir
 
 ## Your data stays with you
 
-SubHub has no server and no account. Everything you enter, and every email you scan, stays in your own browser. Use **Catalog builder → Export full backup** to move your data to another device or browser.
+SubJournal has no server and no account. Everything you enter, and every email you scan, stays in your own browser. Use **Catalog builder → Export full backup** to move your data to another device or browser.
 
 ## Install it as an app
 
-SubHub works offline and can be installed like an app:
+SubJournal works offline and can be installed like an app:
 
-- **Chrome or Edge (Mac, Windows, Android):** click the install icon in the address bar, or open the browser menu and choose **Install SubHub**.
+- **Chrome or Edge (Mac, Windows, Android):** click the install icon in the address bar, or open the browser menu and choose **Install SubJournal**.
 - **Safari on Mac:** **File → Add to Dock**.
 - **iPhone / iPad:** in Safari, tap **Share → Add to Home Screen**.
 
@@ -30,7 +30,7 @@ Gmail access uses Google's read-only Gmail permission, which Google classes as r
 ## Notes
 
 - Plan prices are typical US prices from mid-2026 and change often; each service's own site is the final word. Anyone can correct them through **Edit**.
-- Service names belong to their owners; SubHub only links to their public sign-up and account pages.
+- Service names belong to their owners; SubJournal only links to their public sign-up and account pages.
 
 ## Development
 
