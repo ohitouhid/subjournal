@@ -1,7 +1,8 @@
 /* SubJournal offline cache. Bump VERSION whenever index.html or an icon changes, so installed copies update. */
-const VERSION = "subjournal-v2";
+const VERSION = "subjournal-v4";
 const APP = ["./", "./index.html", "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
+  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png",
+  "./fonts/gabarito.woff2", "./fonts/manrope.woff2"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", e => {
