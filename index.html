@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SubHub: Subscription Manager</title>
+<meta name="description" content="Track your subscriptions, what they cost and when they renew, with links to each service's own account page.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fdfdfb">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="SubHub">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;600;700&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · v2.0.0 · redesign: full · scope: app · shape: app screen · theme: ink (deal: manual) · ink: paper · genre: editorial · signature: the renewal ledger, each subscription one ruled row with its next charge and its cost per month, totalled at the foot · built: the project */
+/* critique: the old screens were a grid of identical cards with emoji labels, arrows glued to links and a stock indigo; now the ledger leads, figures are set in plain black and teal marks only what is active */
+/* Hallmark · waive 22 · ink, ink-2 and muted greys sit at zero chroma on :root · Ink prints the ledger in plain black, a hueless notice-board ink, so teal alone marks what is active */
+/* service initials keep each service's own colour from its catalog data: they are the services' marks, not the page's palette */
+
+:root {
+  --color-paper: oklch(99.5% 0.003 100); --color-paper-2: oklch(97% 0.004 100); --color-paper-3: oklch(94% 0.006 100);
+  --color-ink: oklch(16% 0 0); --color-ink-2: oklch(28% 0 0); --color-muted: oklch(44% 0 0);
+  --color-rule: oklch(89% 0.004 100); --color-rule-2: oklch(93.5% 0.003 100);
+  --color-accent: oklch(50% 0.095 188); --color-accent-ink: oklch(99.5% 0.003 100);
+  --color-accent-soft: oklch(93% 0.05 190); --color-accent-soft-ink: oklch(27% 0.045 190);
+  --color-focus: oklch(50% 0.095 188);
+  --color-edge: oklch(60% 0.004 100);
+  --color-scrim: oklch(16% 0 0 / 0.4);
+  --font-display: "Epilogue", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
+  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-card: 12px; --radius-control: 10px; --radius-mark: 8px; --radius-pill: 999px; --rule-hair: 1px;
+  --shadow-card: 0 20px 40px oklch(20% 0 0 / 0.16);
+  --tracking-display: -0.04em; --display-weight: 700;
+  /* app scale, ratio 1.2 */
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-base: 1rem; --text-md: 1.2rem; --text-lg: 1.44rem; --text-xl: 1.728rem; --text-2xl: 2.074rem;
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
+  --control-h: 36px; --container: 72rem;
+  --dur-micro: 120ms; --dur-short: 200ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; scrollbar-color: var(--color-rule) var(--color-paper); caret-color: var(--color-ink); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink-2);
+       font: 400 var(--text-base)/1.55 var(--font-body); }
+::selection { background: var(--color-accent-soft); color: var(--color-accent-soft-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+h1, h2, h3 { color: var(--color-ink); font-weight: var(--display-weight); letter-spacing: var(--tracking-display);
+             line-height: 1.05; margin: 0; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-lg); }
+h3 { font-size: var(--text-md); letter-spacing: -0.02em; }
+p { margin: 0; }
+a { color: var(--color-ink); font-weight: 600; text-underline-offset: 3px;
+    transition: text-decoration-color var(--dur-micro), color var(--dur-micro); }
+a:hover { text-decoration-color: var(--color-accent); }
+code { font-family: var(--font-outlier); font-size: 0.9em; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.meta { color: var(--color-muted); font-size: var(--text-sm); }
+.num { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* ---------- shell ---------- */
+.topbar { position: sticky; top: 0; z-index: 5; background: var(--color-paper); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.topbar-inner { max-width: var(--container); margin: 0 auto; padding: var(--space-sm) var(--space-lg);
+                min-height: 64px; display: flex; align-items: center; gap: var(--space-lg); }
+.wordmark { font-size: var(--text-md); font-weight: 700; letter-spacing: -0.03em; text-decoration: none; }
+nav { display: flex; gap: var(--space-2xs); overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+nav button { background: transparent; border: 0; color: var(--color-muted); white-space: nowrap; }
+nav button:hover { color: var(--color-ink); background: var(--color-paper-2); border-color: transparent; }
+nav button[aria-current="page"] { background: var(--color-paper-3); color: var(--color-ink); }
+.currency { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+.currency select { width: auto; }
+main { max-width: var(--container); margin: 0 auto; padding: var(--space-xl) var(--space-lg) var(--space-2xl); }
+
+/* ---------- controls ---------- */
+button, .btn { font: 600 var(--text-sm)/1 var(--font-body); min-height: var(--control-h); padding: 0 var(--space-md);
+               border-radius: var(--radius-control); border: var(--rule-hair) solid var(--color-rule);
+               background: var(--color-paper-2); color: var(--color-ink); cursor: pointer; text-decoration: none;
+               display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); position: relative;
+               transition: background-color var(--dur-micro), border-color var(--dur-micro), color var(--dur-micro); }
+button:hover, .btn:hover { border-color: var(--color-ink-2); }
+button:active, .btn:active { background: var(--color-paper-3); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+.primary:hover { background: var(--color-ink-2); border-color: var(--color-ink-2); }
+.primary:active { background: var(--color-ink); }
+.danger { color: var(--color-ink); }
+.link { background: transparent; border-color: transparent; padding: 0 var(--space-xs); text-decoration: underline;
+        text-decoration-color: var(--color-rule); text-underline-offset: 3px; font-weight: 600; font-size: var(--text-sm); }
+.link:hover { border-color: transparent; text-decoration-color: var(--color-accent); }
+.btn:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+input, select, textarea { font: 400 var(--text-base)/1.4 var(--font-body); color: var(--color-ink);
+                          min-height: var(--control-h); padding: 0 var(--space-sm); width: 100%;
+                          border: var(--rule-hair) solid var(--color-edge); border-radius: var(--radius-control);
+                          background: var(--color-paper); }
+textarea { padding: var(--space-xs) var(--space-sm); resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -2px; }
+input[type="checkbox"] { width: 18px; min-height: 18px; accent-color: var(--color-ink); }
+input[type="color"] { padding: var(--space-2xs); height: var(--control-h); }
+::placeholder { color: var(--color-muted); }
+label { display: grid; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+@media (pointer: coarse) { button, .btn, input, select { min-height: 44px; } }
+
+/* ---------- tags: state only ---------- */
+.tag { display: inline-flex; align-items: center; padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-pill);
+       font-size: var(--text-xs); font-weight: 600; line-height: 1.2; background: var(--color-paper-3); color: var(--color-ink); white-space: nowrap; }
+.tag--in { background: var(--color-accent-soft); color: var(--color-accent-soft-ink); }
+.tag--out { background: transparent; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); color: var(--color-muted); }
+.tag--on { background: var(--color-ink); color: var(--color-paper); }
+.tags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+
+/* ---------- page parts ---------- */
+.page-head { display: flex; align-items: end; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; margin-bottom: var(--space-lg); }
+.page-head p { margin-top: var(--space-xs); max-width: 60ch; }
+.toolbar { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin: var(--space-xl) 0 var(--space-md); }
+.toolbar .search { max-width: 20rem; }
+.toolbar select { width: auto; }
+.toolbar .meta { margin-left: auto; }
+
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0;
+           border-top: var(--rule-hair) solid var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.figures > div { padding: var(--space-md) var(--space-md) var(--space-lg) 0; }
+.figures > div + div { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule-2); }
+.figures dt { font-size: var(--text-sm); color: var(--color-muted); white-space: nowrap; }
+.figures dd { margin: var(--space-xs) 0 0; color: var(--color-ink); font-weight: 700; letter-spacing: var(--tracking-display);
+              font-size: var(--text-2xl); line-height: 1; font-variant-numeric: tabular-nums; }
+.figures > div:first-child dd { font-size: calc(var(--text-2xl) * 1.2); font-variant-numeric: tabular-nums; }
+
+/* ---------- the ledger ---------- */
+.ledger { width: 100%; border-collapse: collapse; border-top: var(--rule-hair) solid var(--color-ink); }
+.ledger th { font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); text-align: left; white-space: nowrap;
+             padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; vertical-align: bottom; }
+.ledger td { padding: var(--space-md) var(--space-sm) var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule);
+             vertical-align: top; font-size: var(--text-base); }
+.ledger th.num, .ledger td.num { text-align: right; }
+.ledger tfoot th, .ledger tfoot td { border-top: var(--rule-hair) solid var(--color-ink); color: var(--color-ink);
+                                     font-weight: 700; font-size: var(--text-base); padding-top: var(--space-md); }
+.ledger td input, .ledger td select { min-height: 32px; font-size: var(--text-sm); }
+.svc { display: flex; gap: var(--space-sm); align-items: flex-start; min-width: 12rem; }
+.svc-name { color: var(--color-ink); font-weight: 600; }
+.svc .meta + .meta { margin-top: var(--space-2xs); }
+.mark { width: 32px; height: 32px; border-radius: var(--radius-mark); flex-shrink: 0; display: grid; place-items: center;
+        font-weight: 700; font-size: var(--text-sm); background: var(--mark, var(--color-ink)); color: var(--color-paper); }
+.mark.on-light { color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); }
+.row-actions { white-space: nowrap; text-align: right; }
+.row-actions > * { margin-left: var(--space-2xs); }
+.plans { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.plan { min-height: 32px; padding: 0 var(--space-sm); background: var(--color-paper); font-weight: 600; }
+.plan .num { color: var(--color-muted); font-weight: 400; font-size: var(--text-xs); }
+.plan:hover .num { color: var(--color-ink); }
+
+.empty { border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper-2); border-radius: var(--radius-card);
+         padding: var(--space-xl); display: grid; gap: var(--space-sm); justify-items: start; }
+.empty p { max-width: 52ch; }
+.actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
+
+/* ---------- scan + builder ---------- */
+.sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: var(--rule-hair) solid var(--color-ink); }
+.source { padding: var(--space-lg) var(--space-lg) var(--space-lg) 0; display: grid; gap: var(--space-sm); align-content: start;
+          transition: background-color var(--dur-short); border-radius: var(--radius-card); }
+.source + .source { padding-left: var(--space-lg); border-left: var(--rule-hair) solid var(--color-rule); border-radius: 0; }
+#view-scan.reviewing .source .primary { background: var(--color-paper-2); border-color: var(--color-rule); color: var(--color-ink); }
+#drop-zone.over { background: var(--color-paper-2); outline: 2px dashed var(--color-ink-2); outline-offset: -2px; padding-left: var(--space-lg); }
+.source .meta { max-width: 52ch; }
+details summary { cursor: pointer; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; }
+details ul, details ol { padding-left: 1.2em; margin: var(--space-xs) 0 0; display: grid; gap: var(--space-xs); }
+.status { margin-top: var(--space-md); min-height: 1lh; }
+section.block { padding-top: var(--space-xl); }
+section.block h2 { margin-bottom: var(--space-xs); }
+section.block > p { margin-bottom: var(--space-md); max-width: 60ch; }
+pre { background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card);
+      padding: var(--space-md); overflow: auto; font: 400 var(--text-xs)/1.6 var(--font-outlier); color: var(--color-ink-2); margin: 0; }
+
+/* ---------- dialogs ---------- */
+dialog { border: 0; border-radius: var(--radius-card); padding: 0;
+         width: min(34rem, calc(100% - 2 * var(--space-md))); background: var(--color-paper); color: var(--color-ink-2);
+         box-shadow: var(--shadow-card); }
+dialog::backdrop { background: var(--color-scrim); }
+dialog form { padding: var(--space-lg); display: grid; gap: var(--space-md); }
+dialog .help { color: var(--color-muted); font-size: var(--text-sm); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.dialog-actions { display: flex; gap: var(--space-xs); align-items: center; padding-top: var(--space-xs); }
+.dialog-actions .spacer { flex: 1; }
+
+.toast { position: fixed; bottom: var(--space-lg); left: 50%; transform: translateX(-50%); background: var(--color-ink); color: var(--color-paper);
+         padding: var(--space-sm) var(--space-md); border-radius: var(--radius-control); font-size: var(--text-sm); opacity: 0;
+         transition: opacity var(--dur-short); pointer-events: none; max-width: calc(100% - 2 * var(--space-md)); }
+.toast.show { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 60rem) {
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figures > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .figures > div:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule-2); }
+  .sources { grid-template-columns: minmax(0, 1fr); }
+  .source + .source { padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .toolbar .meta { margin-left: 0; }
+}
+@media (max-width: 48rem) {
+  .topbar-inner { flex-wrap: wrap; gap: var(--space-xs) var(--space-md); padding: var(--space-xs) var(--space-md); }
+  nav { order: 3; flex-basis: 100%; }
+  main { padding: var(--space-lg) var(--space-md) var(--space-2xl); }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .toolbar .search { max-width: none; }
+  /* the ledger restacks: each row becomes a labelled block, the service and its actions stay in view */
+  .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ledger, .ledger tbody, .ledger tfoot, .ledger tr, .ledger td, .ledger tfoot th { display: block; }
+  .ledger tbody tr { border-top: var(--rule-hair) solid var(--color-rule); padding: var(--space-md) 0; display: grid;
+                     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-sm) var(--space-md); }
+  .ledger td { border: 0; padding: 0; }
+  .ledger td[data-label]::before { content: attr(data-label); display: block; font-family: var(--font-body);
+                                   font-size: var(--text-xs); color: var(--color-muted); margin-bottom: 2px; }
+  .ledger td.num { text-align: left; }
+  .ledger td.wide, .ledger td.row-actions { grid-column: 1 / -1; }
+  .ledger td.row-actions { text-align: left; }
+  .row-actions > * { margin: 0 var(--space-xs) 0 0; }
+  .ledger tfoot tr { display: flex; justify-content: space-between; border-top: var(--rule-hair) solid var(--color-ink); padding-top: var(--space-md); }
+  .ledger tfoot th, .ledger tfoot td { border: 0; padding: 0; }
+  .figures dt { white-space: normal; }
+  .figures > div { padding-right: var(--space-sm); }
+  .figures dd { font-size: var(--text-xl); }
+  .figures > div:first-child dd { font-size: var(--text-2xl); font-variant-numeric: tabular-nums; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="#mine" aria-label="SubHub, my subscriptions">SubHub</a>
+    <nav aria-label="Sections">
+      <button type="button" data-view="mine" aria-current="page">My subscriptions</button>
+      <button type="button" data-view="catalog">Browse &amp; subscribe</button>
+      <button type="button" data-view="scan">Scan email</button>
+      <button type="button" data-view="compiler">Catalog builder</button>
+    </nav>
+    <label class="currency">Currency
+      <select id="currency">
+        <option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option>
+        <option>AUD</option><option>INR</option><option>JPY</option><option>BDT</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<main>
+  <!-- ============ MY SUBSCRIPTIONS ============ -->
+  <div id="view-mine">
+    <div class="page-head">
+      <h1>My subscriptions</h1>
+      <button type="button" class="primary" id="add-sub">+ Add subscription</button>
+    </div>
+    <dl class="figures">
+      <div><dt>Monthly spend</dt><dd id="s-month">0.00</dd></div>
+      <div><dt>Yearly spend</dt><dd id="s-year">0.00</dd></div>
+      <div><dt>Active subscriptions</dt><dd id="s-count">0</dd></div>
+      <div><dt>Renewing in next 7 days</dt><dd id="s-soon">0</dd></div>
+    </dl>
+    <div class="toolbar">
+      <input class="search" id="mine-search" type="search" autocomplete="off" aria-label="Search your subscriptions" placeholder="Search your subscriptions">
+      <select id="mine-sort" aria-label="Sort subscriptions">
+        <option value="renewal">Sort: next renewal</option>
+        <option value="cost">Sort: monthly cost</option>
+        <option value="name">Sort: name</option>
+      </select>
+    </div>
+    <div id="mine-list"></div>
+  </div>
+
+  <!-- ============ CATALOG ============ -->
+  <div id="view-catalog" hidden>
+    <div class="page-head">
+      <h1>Browse &amp; subscribe</h1>
+      <button type="button" class="primary" id="add-service">+ Add a new service</button>
+    </div>
+    <div class="toolbar">
+      <input class="search" id="cat-search" type="search" autocomplete="off" aria-label="Search services" placeholder="Search services">
+      <select id="cat-filter" aria-label="Category"></select>
+      <span class="meta" id="price-note"></span>
+    </div>
+    <div id="cat-list"></div>
+  </div>
+
+  <!-- ============ EMAIL SCAN ============ -->
+  <div id="view-scan" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Find subscriptions in your email</h1>
+        <p class="meta">SubHub looks for receipts, renewal notices, free trials and cancellation emails, then suggests subscriptions
+          for you to confirm. Emails are read <b>inside this browser only</b>; nothing is uploaded anywhere.</p>
+      </div>
+      <label class="currency">Look back
+        <select id="scan-months">
+          <option value="6">6 months</option><option value="12" selected>12 months</option><option value="24">2 years</option>
+        </select></label>
+    </div>
+    <div class="sources">
+      <section class="source" id="drop-zone" aria-labelledby="src-files">
+        <h2 id="src-files">Import exported email</h2>
+        <p class="meta">Works with any provider: iCloud, Gmail, Outlook, Yahoo and others. Accepts <code>.mbox</code>,
+          <code>.eml</code> and <code>.emlx</code> files. You can also drop files here.</p>
+        <div class="actions">
+          <label class="btn primary">Choose files<input class="file-input" type="file" id="scan-files" multiple></label>
+          <label class="btn">Choose a folder<input class="file-input" type="file" id="scan-folder" webkitdirectory></label>
+        </div>
+        <details><summary>How do I export my email?</summary>
+          <ul class="meta">
+            <li><b>iCloud / Apple Mail (Mac):</b> select your Inbox in Mail, then <i>Mailbox</i> menu, <i>Export Mailbox…</i>.
+              Then use <b>Choose a folder</b> and pick the exported <code>Inbox.mbox</code> folder.</li>
+            <li><b>Gmail:</b> <a href="https://takeout.google.com/" target="_blank" rel="noopener">Google Takeout<span class="sr"> (opens in a new tab)</span></a>,
+              select only Mail, and you get an <code>.mbox</code> file. Or use Connect Gmail instead.</li>
+            <li><b>Outlook / others:</b> drag emails out of the mail app to get <code>.eml</code> files, or export with Thunderbird.</li>
+          </ul></details>
+      </section>
+      <section class="source" aria-labelledby="src-gmail">
+        <h2 id="src-gmail">Connect Gmail</h2>
+        <p class="meta">Sign in with Google (read-only access) and scan your inbox directly.</p>
+        <label>Google OAuth client ID<input id="g-client" autocomplete="off" spellcheck="false" placeholder="1234-abc.apps.googleusercontent.com"></label>
+        <div class="actions"><button type="button" id="g-scan">Sign in with Google and scan</button></div>
+        <details><summary>One-time setup (about 5 minutes)</summary>
+          <ol class="meta">
+            <li>In the <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud console<span class="sr"> (opens in a new tab)</span></a>, create a project and enable the <b>Gmail API</b>.</li>
+            <li>Under <i>OAuth consent screen</i>, choose <i>External</i> and add your own Gmail address as a <i>test user</i>.</li>
+            <li>Under <i>Credentials</i>, <i>Create credentials</i>, <i>OAuth client ID</i>, <i>Web application</i>, add
+              <code id="g-origin">http://localhost:8000</code> as an authorized JavaScript origin. Copy the client ID.</li>
+            <li id="g-local-step">Google only allows sign-in from a web address, not a file. In Terminal, in the SubHub folder, run
+              <code>python3 -m http.server 8000</code> and open <code>http://localhost:8000</code>.</li>
+            <li>Paste the client ID above and click the button.</li>
+          </ol></details>
+      </section>
+    </div>
+    <div id="scan-status" class="meta status" role="status" aria-live="polite"></div>
+    <section id="scan-results" class="block" aria-label="Scan results"></section>
+  </div>
+
+  <!-- ============ CATALOG BUILDER ============ -->
+  <div id="view-compiler" hidden>
+    <div class="page-head"><h1>Catalog builder</h1></div>
+    <section class="block" style="padding-top:0">
+      <h2>Your custom services</h2>
+      <p class="meta">Services you’ve added to the catalog yourself. Share them by exporting a <b>catalog pack</b> (a JSON file) that anyone can import.</p>
+      <div id="custom-table"></div>
+      <div class="actions" style="margin-top:var(--space-md)">
+        <button type="button" class="primary" id="add-service-2">+ Add a new service</button>
+        <button type="button" id="export-pack">Export catalog pack</button>
+        <label class="btn">Import catalog pack
+          <input class="file-input" type="file" id="import-pack" accept=".json,application/json"></label>
+      </div>
+    </section>
+    <section class="block">
+      <h2>Back up and restore</h2>
+      <p class="meta">Your data lives only in this browser. Export a full backup to move it to another device.</p>
+      <div class="actions">
+        <button type="button" id="export-all">Export full backup</button>
+        <label class="btn">Restore backup
+          <input class="file-input" type="file" id="import-all" accept=".json,application/json"></label>
+        <button type="button" class="danger" id="reset">Reset everything</button>
+      </div>
+    </section>
+    <section class="block">
+      <h2>Catalog pack format</h2>
+      <p class="meta">You can also write packs by hand. Entries with an <code>id</code> that already exists get updated; new ones get added.</p>
+      <pre>{
+  "subhubPack": 1,
+  "name": "My streaming picks",
+  "services": [
+    {
+      "id": "mubi",
+      "name": "MUBI",
+      "category": "Streaming",
+      "color": "#001489",
+      "signupUrl": "https://mubi.com/",
+      "manageUrl": "https://mubi.com/account",
+      "cancelUrl": "https://mubi.com/account",
+      "senders": ["mubi.com"],
+      "plans": [{ "name": "Monthly", "price": 14.99, "cycle": "monthly" }],
+      "notes": "Cancel under Account → Subscription"
+    }
+  ]
+}</pre>
+    </section>
+  </div>
+</main>
+
+<!-- Subscription dialog -->
+<dialog id="sub-dialog" aria-labelledby="sub-title">
+  <form method="dialog" id="sub-form">
+    <h2 id="sub-title">Add subscription</h2>
+    <label>Service
+      <select name="serviceId" required></select></label>
+    <div class="two">
+      <label>Plan (optional)<input name="plan" list="plan-options" autocomplete="off" placeholder="e.g. Premium Family"></label>
+      <datalist id="plan-options"></datalist>
+      <label>Status
+        <select name="status"><option value="active">Active</option><option value="trial">Free trial</option><option value="paused">Paused</option></select></label>
+    </div>
+    <div class="two">
+      <label>Price<input name="price" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+      <label>Billing cycle
+        <select name="cycle">
+          <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+          <option value="weekly">Weekly</option><option value="quarterly">Every 3 months</option>
+        </select></label>
+    </div>
+    <div class="two">
+      <label>Next renewal<input name="nextRenewal" type="date"></label>
+      <label>Paid with (optional)<input name="paidWith" autocomplete="off" placeholder="e.g. Visa, Apple ID"></label>
+    </div>
+    <label>Notes<textarea name="notes" rows="2"></textarea></label>
+    <div class="dialog-actions">
+      <button type="button" class="danger" id="sub-delete" hidden>Delete</button>
+      <span class="spacer"></span>
+      <button type="submit" value="cancel" formnovalidate>Cancel</button>
+      <button type="submit" class="primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Service dialog -->
+<dialog id="svc-dialog" aria-labelledby="svc-title">
+  <form method="dialog" id="svc-form">
+    <h2 id="svc-title">Add a new service</h2>
+    <div class="two">
+      <label>Name<input name="name" required autocomplete="off" placeholder="e.g. MUBI"></label>
+      <label>Category<input name="category" list="cat-options" required autocomplete="off" placeholder="e.g. Streaming"></label>
+    </div>
+    <datalist id="cat-options"></datalist>
+    <label>Sign-up / plans page<input name="signupUrl" type="url" inputmode="url" placeholder="https://…"></label>
+    <label>Manage / account settings page<input name="manageUrl" type="url" inputmode="url" required placeholder="https://…"></label>
+    <label>Cancel page (if different)<input name="cancelUrl" type="url" inputmode="url" placeholder="https://…"></label>
+    <label>Email sender domains, used by Scan email (comma-separated)
+      <input name="senders" autocomplete="off" placeholder="e.g. mubi.com, mail.mubi.com"></label>
+    <label>Plans and prices, one per line: <code>Name | price | monthly/yearly/weekly/quarterly</code>
+      <textarea name="plans" rows="3" placeholder="Standard | 9.99 | monthly&#10;Premium yearly | 99 | yearly"></textarea></label>
+    <div class="two">
+      <label>Brand colour<input name="color" type="color" value="#1f1f1f"></label>
+      <label>Notes<input name="notes" autocomplete="off" placeholder="e.g. Cancel under Account → Plan"></label>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="danger" id="svc-delete" hidden>Delete service</button>
+      <span class="spacer"></span>
+      <button type="submit" value="cancel" formnovalidate>Cancel</button>
+      <button type="submit" class="primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Connect account dialog -->
+<dialog id="acct-dialog" aria-labelledby="acct-title">
+  <form method="dialog" id="acct-form">
+    <h2 id="acct-title">Connect account</h2>
+    <p class="help">Enter the email or username you use for this service. SubHub saves it so you know which
+      account each subscription is on, and opens the service’s own account page for you to sign in.
+      SubHub never asks for or stores your password.</p>
+    <label>Account email or username<input name="account" autocomplete="off" placeholder="you@example.com"></label>
+    <div class="dialog-actions">
+      <button type="button" class="danger" id="acct-remove" hidden>Disconnect</button>
+      <span class="spacer"></span>
+      <button type="submit" value="cancel" formnovalidate>Cancel</button>
+      <button type="submit" value="save">Save only</button>
+      <button type="submit" class="primary" value="open">Save and sign in</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ------------------------------------------------------------------
+ * Built-in catalog. Companies move their account pages now and then:
+ * any entry can be overridden from the UI (Edit links), and the
+ * override is saved as a custom service with the same id.
+ * ------------------------------------------------------------------ */
+const BUILTIN = [
+  { id:"netflix", name:"Netflix", category:"Streaming", color:"#e50914",
+    signupUrl:"https://www.netflix.com/signup", manageUrl:"https://www.netflix.com/account", cancelUrl:"https://www.netflix.com/cancelplan" },
+  { id:"disneyplus", name:"Disney+", category:"Streaming", color:"#113ccf",
+    signupUrl:"https://www.disneyplus.com/", manageUrl:"https://www.disneyplus.com/account" },
+  { id:"hulu", name:"Hulu", category:"Streaming", color:"#1ce783",
+    signupUrl:"https://www.hulu.com/welcome", manageUrl:"https://secure.hulu.com/account" },
+  { id:"primevideo", name:"Amazon Prime", category:"Shopping", color:"#00a8e1",
+    signupUrl:"https://www.amazon.com/prime", manageUrl:"https://www.amazon.com/mc" },
+  { id:"paramount", name:"Paramount+", category:"Streaming", color:"#0064ff",
+    signupUrl:"https://www.paramountplus.com/", manageUrl:"https://www.paramountplus.com/account/" },
+  { id:"peacock", name:"Peacock", category:"Streaming", color:"#000000",
+    signupUrl:"https://www.peacocktv.com/plans", manageUrl:"https://www.peacocktv.com/account" },
+  { id:"crunchyroll", name:"Crunchyroll", category:"Streaming", color:"#f47521",
+    signupUrl:"https://www.crunchyroll.com/premium", manageUrl:"https://www.crunchyroll.com/account/membership" },
+  { id:"youtube", name:"YouTube Premium", category:"Streaming", color:"#ff0000",
+    signupUrl:"https://www.youtube.com/premium", manageUrl:"https://www.youtube.com/paid_memberships" },
+  { id:"twitch", name:"Twitch subscriptions", category:"Streaming", color:"#9146ff",
+    signupUrl:"https://www.twitch.tv/turbo", manageUrl:"https://www.twitch.tv/subscriptions" },
+  { id:"spotify", name:"Spotify", category:"Music", color:"#1db954",
+    signupUrl:"https://www.spotify.com/premium/", manageUrl:"https://www.spotify.com/account/subscription/" },
+  { id:"applemusic", name:"Apple (Music, TV+, iCloud+, App Store)", category:"Apple", color:"#555555",
+    signupUrl:"https://www.apple.com/apple-one/", manageUrl:"https://apps.apple.com/account/subscriptions",
+    notes:"On iPhone: Settings → your name → Subscriptions" },
+  { id:"audible", name:"Audible", category:"Books", color:"#f8991c",
+    signupUrl:"https://www.audible.com/", manageUrl:"https://www.audible.com/account/overview" },
+  { id:"googleplay", name:"Google Play subscriptions", category:"Google", color:"#01875f",
+    signupUrl:"https://play.google.com/", manageUrl:"https://play.google.com/store/account/subscriptions" },
+  { id:"googleone", name:"Google One", category:"Google", color:"#4285f4",
+    signupUrl:"https://one.google.com/about/plans", manageUrl:"https://one.google.com/settings" },
+  { id:"microsoft", name:"Microsoft 365 / Xbox", category:"Software", color:"#0078d4",
+    signupUrl:"https://www.microsoft.com/microsoft-365/buy/compare-all-microsoft-365-products", manageUrl:"https://account.microsoft.com/services" },
+  { id:"adobe", name:"Adobe Creative Cloud", category:"Software", color:"#da1f26",
+    signupUrl:"https://www.adobe.com/creativecloud/plans.html", manageUrl:"https://account.adobe.com/plans" },
+  { id:"canva", name:"Canva", category:"Software", color:"#00c4cc",
+    signupUrl:"https://www.canva.com/pricing/", manageUrl:"https://www.canva.com/settings/billing-and-teams" },
+  { id:"dropbox", name:"Dropbox", category:"Cloud storage", color:"#0061fe",
+    signupUrl:"https://www.dropbox.com/plans", manageUrl:"https://www.dropbox.com/account/plan" },
+  { id:"github", name:"GitHub", category:"Developer", color:"#24292f",
+    signupUrl:"https://github.com/pricing", manageUrl:"https://github.com/settings/billing" },
+  { id:"claude", name:"Claude", category:"AI", color:"#d97757",
+    signupUrl:"https://claude.ai/upgrade", manageUrl:"https://claude.ai/settings/billing" },
+  { id:"chatgpt", name:"ChatGPT", category:"AI", color:"#10a37f",
+    signupUrl:"https://chatgpt.com/#pricing", manageUrl:"https://chatgpt.com/#settings/Subscription" },
+  { id:"duolingo", name:"Duolingo", category:"Education", color:"#58cc02",
+    signupUrl:"https://www.duolingo.com/super", manageUrl:"https://www.duolingo.com/settings/super" },
+  { id:"linkedin", name:"LinkedIn Premium", category:"Professional", color:"#0a66c2",
+    signupUrl:"https://www.linkedin.com/premium/products/", manageUrl:"https://www.linkedin.com/premium/manage/" },
+  { id:"nyt", name:"The New York Times", category:"News", color:"#000000",
+    signupUrl:"https://www.nytimes.com/subscription", manageUrl:"https://myaccount.nytimes.com/seg/subscription" },
+  { id:"patreon", name:"Patreon", category:"Creators", color:"#ff424d",
+    signupUrl:"https://www.patreon.com/", manageUrl:"https://www.patreon.com/settings/memberships" },
+];
+
+/* ------------------------------------------------------------------
+ * Typical US list prices. Providers change these often, so every card
+ * shows "as of" and each plan can be edited from the UI (Edit service).
+ * Format: [plan name, price, cycle]
+ * ------------------------------------------------------------------ */
+const PRICES_AS_OF = "mid-2026 (US)";
+const PLANS = {
+  netflix:     [["Standard with ads", 7.99, "monthly"], ["Standard", 17.99, "monthly"], ["Premium", 24.99, "monthly"]],
+  disneyplus:  [["Basic (with ads)", 11.99, "monthly"], ["Premium", 18.99, "monthly"]],
+  hulu:        [["With ads", 11.99, "monthly"], ["No ads", 18.99, "monthly"]],
+  primevideo:  [["Prime monthly", 14.99, "monthly"], ["Prime yearly", 139, "yearly"]],
+  paramount:   [["Essential", 8.99, "monthly"], ["Premium", 13.99, "monthly"]],
+  peacock:     [["Premium", 10.99, "monthly"], ["Premium Plus", 16.99, "monthly"]],
+  crunchyroll: [["Fan", 9.99, "monthly"], ["Mega Fan", 13.99, "monthly"], ["Ultimate Fan", 17.99, "monthly"]],
+  youtube:     [["Premium Lite", 7.99, "monthly"], ["Individual", 13.99, "monthly"], ["Family", 22.99, "monthly"]],
+  twitch:      [["Turbo", 11.99, "monthly"]],
+  spotify:     [["Student", 5.99, "monthly"], ["Individual", 11.99, "monthly"], ["Duo", 16.99, "monthly"], ["Family", 19.99, "monthly"]],
+  applemusic:  [["iCloud+ 50 GB", 0.99, "monthly"], ["Apple Music", 10.99, "monthly"], ["Apple TV+", 12.99, "monthly"], ["Apple One Individual", 19.95, "monthly"]],
+  audible:     [["Standard", 8.99, "monthly"], ["Premium Plus", 14.95, "monthly"]],
+  googleone:   [["100 GB", 1.99, "monthly"], ["2 TB", 9.99, "monthly"], ["AI Pro", 19.99, "monthly"]],
+  microsoft:   [["Microsoft 365 Personal", 99.99, "yearly"], ["Microsoft 365 Family", 129.99, "yearly"], ["Game Pass Ultimate", 29.99, "monthly"]],
+  adobe:       [["Photography", 19.99, "monthly"], ["Creative Cloud Pro", 69.99, "monthly"]],
+  canva:       [["Pro", 15, "monthly"], ["Pro yearly", 120, "yearly"]],
+  dropbox:     [["Plus", 11.99, "monthly"], ["Essentials", 19.99, "monthly"]],
+  github:      [["Pro", 4, "monthly"], ["Copilot Pro", 10, "monthly"]],
+  claude:      [["Pro", 20, "monthly"], ["Max 5x", 100, "monthly"], ["Max 20x", 200, "monthly"]],
+  chatgpt:     [["Plus", 20, "monthly"], ["Pro", 200, "monthly"]],
+  duolingo:    [["Super", 12.99, "monthly"], ["Super yearly", 84.99, "yearly"]],
+  linkedin:    [["Premium Career", 29.99, "monthly"], ["Premium Business", 59.99, "monthly"]],
+  nyt:         [["All Access", 25, "monthly"]],
+};
+const parsePlans = txt => String(txt || "").split("\n").map(l => l.split("|").map(x => x.trim()))
+  .filter(p => p[0] && !isNaN(parseFloat(p[1])))
+  .map(([name, price, cycle]) => [name, parseFloat(price), PER_MONTH_KEYS.includes(cycle) ? cycle : "monthly"]);
+const PER_MONTH_KEYS = ["weekly", "monthly", "quarterly", "yearly"];
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+/* ---------------- storage ---------------- */
+const KEY = "subhub.v1";
+const defaultState = () => ({ subs: [], custom: [], accounts: {}, currency: "USD" });
+let state;
+try { state = Object.assign(defaultState(), JSON.parse(localStorage.getItem(KEY) || "{}")); }
+catch { state = defaultState(); }
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { if (!save.warned) { save.warned = true; toast("Storage is blocked here: changes won't persist. Use Export backup."); } }
+};
+
+/* Custom services override built-ins that share their id. */
+function catalog() {
+  const map = new Map(BUILTIN.map(s => [s.id, { ...s, plans: PLANS[s.id] || [],
+    senders: DETECT[s.id]?.d || [], must: DETECT[s.id]?.m, builtin: true }]));
+  for (const c of state.custom) map.set(c.id, { ...map.get(c.id), ...c, custom: true });
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+const svc = id => catalog().find(s => s.id === id);
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
+const PER_MONTH = { weekly: 52/12, monthly: 1, quarterly: 1/3, yearly: 1/12 };
+const monthly = s => s.status === "active" ? (+s.price || 0) * PER_MONTH[s.cycle] : 0;
+const fmt = n => new Intl.NumberFormat(undefined, { style: "currency", currency: state.currency }).format(n);
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "service";
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const parseDate = s => s ? new Date(s + "T00:00:00") : null;
+const daysUntil = s => { const d = parseDate(s); return d ? Math.round((d - today()) / 864e5) : null; };
+/* A service's initial on its own brand colour; dark ink on light colours so it stays readable. */
+function logo(s) {
+  const hex = /^#[0-9a-f]{6}$/i.test(s?.color || "") ? s.color : "";
+  const [r, g, b] = hex ? [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255) : [0, 0, 0];
+  const light = hex && 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55;
+  return `<span class="mark${light ? " on-light" : ""}" ${hex ? `style="--mark:${hex}"` : ""} aria-hidden="true">${esc((s?.name || "?")[0])}</span>`;
+}
+
+/* Roll past renewal dates forward so "next renewal" stays meaningful. */
+function rollRenewals() {
+  const step = { weekly: d => d.setDate(d.getDate()+7), monthly: d => d.setMonth(d.getMonth()+1),
+                 quarterly: d => d.setMonth(d.getMonth()+3), yearly: d => d.setFullYear(d.getFullYear()+1) };
+  let changed = false;
+  for (const s of state.subs) {
+    let d = parseDate(s.nextRenewal);
+    if (!d || s.status === "paused") continue;
+    while (d < today()) { step[s.cycle](d); changed = true; }
+    s.nextRenewal = d.toISOString().slice(0, 10);
+  }
+  if (changed) save();
+}
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function download(name, data) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ---------------- views (the open screen lives in the URL hash) ---------------- */
+const VIEWS = ["mine", "catalog", "scan", "compiler"];
+function showView(v) {
+  if (!VIEWS.includes(v)) v = "mine";
+  document.querySelectorAll("nav button").forEach(x =>
+    x.dataset.view === v ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
+  for (const id of VIEWS) $("#view-" + id).hidden = id !== v;
+  if (location.hash.slice(1) !== v) { try { history.replaceState(null, "", "#" + v); } catch {} }
+  render();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showView(b.dataset.view));
+window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+
+const CYCLE_WORD = { monthly: "a month", yearly: "a year", weekly: "a week", quarterly: "every 3 months" };
+const CYCLE_SHORT = { monthly: "/mo", yearly: "/yr", weekly: "/wk", quarterly: "/qtr" };
+const newTab = label => `${label}<span class="sr"> (opens in a new tab)</span>`;
+
+function renderMine() {
+  const active = state.subs.filter(s => s.status !== "paused");
+  const total = state.subs.reduce((a, s) => a + monthly(s), 0);
+  $("#s-month").textContent = fmt(total);
+  $("#s-year").textContent = fmt(total * 12);
+  $("#s-count").textContent = active.length;
+  $("#s-soon").textContent = active.filter(s => { const d = daysUntil(s.nextRenewal); return d !== null && d <= 7; }).length;
+
+  const q = $("#mine-search").value.toLowerCase();
+  const sort = $("#mine-sort").value;
+  const list = state.subs
+    .map(s => ({ s, svc: svc(s.serviceId) }))
+    .filter(({ s, svc }) => (svc?.name + " " + (s.plan || "") + " " + (s.notes || "")).toLowerCase().includes(q))
+    .sort((a, b) => sort === "cost" ? monthly(b.s) - monthly(a.s)
+                  : sort === "name" ? (a.svc?.name || "").localeCompare(b.svc?.name || "")
+                  : (a.s.nextRenewal || "9999").localeCompare(b.s.nextRenewal || "9999"));
+
+  if (!state.subs.length) {
+    $("#mine-list").innerHTML = `<div class="empty">
+      <h2>No subscriptions yet</h2>
+      <p>Each subscription you track gets one line here, with what it costs and when it next renews.</p>
+      <div class="actions"><button type="button" data-goto="scan">Scan your email</button>
+        <button type="button" data-goto="catalog">Browse &amp; subscribe</button></div></div>`;
+    return;
+  }
+  if (!list.length) {
+    $("#mine-list").innerHTML = `<div class="empty"><p>No subscriptions match “${esc($("#mine-search").value)}”.</p></div>`;
+    return;
+  }
+  const rows = list.map(({ s, svc }) => {
+    const d = daysUntil(s.nextRenewal);
+    const tags = [
+      s.status === "paused" ? `<span class="tag tag--out">Paused</span>`
+        : s.status === "trial" ? `<span class="tag tag--in">Free trial</span>` : `<span class="tag tag--in">Active</span>`,
+      d !== null && d <= 7 && s.status !== "paused" && `<span class="tag tag--on">${d === 0 ? "Renews today" : `Renews in ${d}d`}</span>`,
+    ].filter(Boolean).join("");
+    const manage = safeUrl(svc?.manageUrl), cancel = safeUrl(svc?.cancelUrl);
+    const acct = state.accounts[s.serviceId];
+    const notes = [s.notes, svc?.notes].filter(Boolean).map(n => `<div class="meta">${esc(n)}</div>`).join("");
+    return `<tr>
+      <td class="wide" data-label="Service"><div class="svc">${logo(svc)}<div>
+        <div class="svc-name">${esc(svc?.name || "Unknown service")}</div>
+        ${s.plan ? `<div class="meta">${esc(s.plan)}</div>` : ""}
+        <div class="meta">${acct ? `Account: ${esc(acct)}`
+          : `<button type="button" class="link" style="padding:0" data-connect="${esc(s.serviceId)}">Connect account</button>`}</div>
+        ${notes}</div></div></td>
+      <td data-label="Status"><div class="tags">${tags}</div></td>
+      <td data-label="Next renewal">${s.nextRenewal ? parseDate(s.nextRenewal).toLocaleDateString() : `<span class="meta">Not set</span>`}
+        ${s.paidWith ? `<div class="meta">Paid with ${esc(s.paidWith)}</div>` : ""}</td>
+      <td class="num" data-label="Price">${fmt(+s.price || 0)}<div class="meta">${esc(CYCLE_WORD[s.cycle] || s.cycle)}</div></td>
+      <td class="num" data-label="Per month">${s.status === "active" ? fmt(monthly(s)) : `<span class="meta">Not counted</span>`}</td>
+      <td class="row-actions">
+        ${manage ? `<a class="link" href="${esc(manage)}" target="_blank" rel="noopener">${newTab("Open my account")}</a>` : ""}
+        ${cancel && cancel !== manage ? `<a class="link" href="${esc(cancel)}" target="_blank" rel="noopener">${newTab("Cancel")}</a>` : ""}
+        <button type="button" class="link" data-edit-sub="${s.id}">Edit</button></td></tr>`;
+  }).join("");
+  const shownTotal = list.reduce((a, { s }) => a + monthly(s), 0);
+  $("#mine-list").innerHTML = `<table class="ledger">
+    <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Next renewal</th>
+      <th scope="col" class="num">Price</th><th scope="col" class="num">Per month</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><th scope="row" colspan="4">${q ? "Total per month, shown rows" : "Total per month"}</th>
+      <td class="num">${fmt(shownTotal)}</td><td></td></tr></tfoot></table>`;
+}
+
+function renderCatalog() {
+  const all = catalog();
+  const cats = [...new Set(all.map(s => s.category))].sort();
+  const sel = $("#cat-filter"), cur = sel.value;
+  sel.innerHTML = `<option value="">All categories</option>` + cats.map(c => `<option${c === cur ? " selected" : ""}>${esc(c)}</option>`).join("");
+  $("#cat-options").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+  $("#price-note").textContent = `Prices are typical, ${PRICES_AS_OF}. Confirm them on each site.`;
+
+  const q = $("#cat-search").value.toLowerCase();
+  const tracked = new Set(state.subs.map(s => s.serviceId));
+  const list = all.filter(s => (!sel.value || s.category === sel.value) && (s.name + " " + s.category).toLowerCase().includes(q));
+  if (!list.length) {
+    $("#cat-list").innerHTML = `<div class="empty"><p>No services match. Add it to the catalog and it can be tracked and scanned like the rest.</p>
+      <button type="button" id="add-from-empty">Add it to the catalog</button></div>`;
+    return;
+  }
+  const rows = list.map(s => {
+    const manage = safeUrl(s.manageUrl);
+    const acct = state.accounts[s.id];
+    const plans = (s.plans || []).map((p, i) => `<button type="button" class="plan" data-subscribe="${esc(s.id)}" data-plan="${i}"
+        aria-label="Subscribe to ${esc(s.name)} ${esc(p[0])}, ${fmt(p[1])} ${esc(CYCLE_WORD[p[2]] || p[2])}">${esc(p[0])}
+        <span class="num">${fmt(p[1])}${CYCLE_SHORT[p[2]] || ""}</span></button>`).join("");
+    const tags = [
+      s.custom && `<span class="tag tag--out">${s.builtin ? "Edited" : "Custom"}</span>`,
+      tracked.has(s.id) && `<span class="tag tag--in">Tracking</span>`,
+    ].filter(Boolean).join("");
+    return `<tr>
+      <td class="wide" data-label="Service"><div class="svc">${logo(s)}<div>
+        <div class="svc-name">${esc(s.name)}</div><div class="meta">${esc(s.category)}</div>
+        ${acct ? `<div class="meta">Account: ${esc(acct)}</div>` : ""}
+        ${tags ? `<div class="tags" style="margin-top:var(--space-xs)">${tags}</div>` : ""}</div></div></td>
+      <td class="wide" data-label="Plans, choose one to subscribe">${plans ? `<div class="plans">${plans}</div>`
+        : `<div class="actions"><span class="meta">No plan prices listed.</span>
+            ${safeUrl(s.signupUrl) ? `<button type="button" class="plan" data-subscribe="${esc(s.id)}" data-plan="-1">Subscribe</button>` : ""}
+            <button type="button" class="link" data-edit-svc="${esc(s.id)}">Add plans</button></div>`}</td>
+      <td class="row-actions">
+        ${manage ? `<a class="link" href="${esc(manage)}" target="_blank" rel="noopener">${newTab("My account")}</a>` : ""}
+        <button type="button" class="link" data-connect="${esc(s.id)}">${acct ? "Change account" : "Connect account"}</button>
+        <button type="button" class="link" data-track="${esc(s.id)}">Track</button>
+        <button type="button" class="link" data-edit-svc="${esc(s.id)}">Edit</button></td></tr>`;
+  }).join("");
+  $("#cat-list").innerHTML = `<table class="ledger">
+    <thead><tr><th scope="col">Service</th><th scope="col">Plans, choose one to subscribe</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
+function renderCompiler() {
+  const rows = state.custom.map(c => `<tr>
+      <td class="wide" data-label="Name"><div class="svc">${logo(c)}<div><div class="svc-name">${esc(c.name)}</div>
+        ${BUILTIN.some(b => b.id === c.id) ? `<span class="tag tag--out">Edits a built-in</span>` : ""}</div></div></td>
+      <td data-label="Category">${esc(c.category)}</td>
+      <td data-label="Settings page">${safeUrl(c.manageUrl) ? `<a href="${esc(c.manageUrl)}" target="_blank" rel="noopener">${newTab(esc(new URL(c.manageUrl).hostname))}</a>` : "Not set"}</td>
+      <td data-label="Plans" class="num">${(c.plans || []).length}</td>
+      <td class="row-actions"><button type="button" class="link" data-edit-svc="${esc(c.id)}">Edit</button></td></tr>`).join("");
+  $("#custom-table").innerHTML = state.custom.length
+    ? `<table class="ledger"><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Settings page</th>
+        <th scope="col" class="num">Plans</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>${rows}</tbody></table>`
+    : `<div class="empty"><p>You haven’t added any services yet. Ones you add show up in Browse &amp; subscribe, and can be shared as a pack.</p></div>`;
+}
+
+function render() {
+  if (!$("#view-mine").hidden) renderMine();
+  if (!$("#view-catalog").hidden) renderCatalog();
+  if (!$("#view-compiler").hidden) renderCompiler();
+  if (!$("#view-scan").hidden) renderScan();
+}
+
+/* ---------------- subscription dialog ---------------- */
+const subDlg = $("#sub-dialog"), subForm = $("#sub-form");
+let editingSub = null;
+
+function nextDate(cycle) {
+  const d = today();
+  ({ weekly: () => d.setDate(d.getDate()+7), monthly: () => d.setMonth(d.getMonth()+1),
+     quarterly: () => d.setMonth(d.getMonth()+3), yearly: () => d.setFullYear(d.getFullYear()+1) })[cycle]();
+  return d.toISOString().slice(0, 10);
+}
+function fillPlanOptions() {
+  const plans = svc(subForm.serviceId.value)?.plans || [];
+  $("#plan-options").innerHTML = plans.map(p => `<option value="${esc(p[0])}">${fmt(p[1])} / ${esc(p[2])}</option>`).join("");
+}
+/* Picking a known plan fills in its price and billing cycle. */
+subForm.serviceId.addEventListener("change", fillPlanOptions);
+subForm.plan.addEventListener("input", () => {
+  const p = (svc(subForm.serviceId.value)?.plans || []).find(p => p[0] === subForm.plan.value);
+  if (p) { subForm.price.value = p[1]; subForm.cycle.value = p[2]; }
+});
+
+function openSub(sub, preset = {}) {
+  editingSub = sub || null;
+  subForm.reset();
+  subForm.serviceId.innerHTML = catalog().map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+  $("#sub-title").textContent = sub ? "Edit subscription" : "Add subscription";
+  $("#sub-delete").hidden = !sub;
+  const v = sub || { status: "active", cycle: "monthly", ...preset };
+  for (const k of ["serviceId","plan","status","price","cycle","nextRenewal","paidWith","notes"])
+    if (v[k] !== undefined) subForm[k].value = v[k];
+  fillPlanOptions();
+  subDlg.showModal();
+}
+
+/* Subscribe: open the provider's sign-up page, then track the plan here. */
+function subscribe(serviceId, planIndex) {
+  const s = svc(serviceId), p = s.plans?.[planIndex];
+  const url = safeUrl(s.signupUrl) || safeUrl(s.manageUrl);
+  if (url) window.open(url, "_blank", "noopener");
+  openSub(null, p ? { serviceId, plan: p[0], price: p[1], cycle: p[2], nextRenewal: nextDate(p[2]) } : { serviceId });
+  toast(`Opened ${s.name}. Finish signing up there, then save it here.`);
+}
+
+/* ---------------- connect account dialog ---------------- */
+const acctDlg = $("#acct-dialog"), acctForm = $("#acct-form");
+let acctSvc = null;
+function openConnect(id) {
+  acctSvc = svc(id);
+  acctForm.reset();
+  $("#acct-title").textContent = `Connect your ${acctSvc.name} account`;
+  acctForm.account.value = state.accounts[id] || "";
+  $("#acct-remove").hidden = !state.accounts[id];
+  acctDlg.showModal();
+}
+acctForm.addEventListener("submit", e => {
+  const rv = e.submitter?.value;
+  if (rv !== "save" && rv !== "open") return;
+  const v = acctForm.account.value.trim();
+  if (v) state.accounts[acctSvc.id] = v; else delete state.accounts[acctSvc.id];
+  save(); render();
+  if (rv === "open" && safeUrl(acctSvc.manageUrl)) window.open(acctSvc.manageUrl, "_blank", "noopener");
+  toast(v ? `${acctSvc.name} connected to ${v}` : "Account removed");
+});
+$("#acct-remove").onclick = () => {
+  delete state.accounts[acctSvc.id]; save(); acctDlg.close(); render(); toast("Disconnected");
+};
+
+subForm.addEventListener("submit", e => {
+  if (e.submitter?.value !== "save") return;
+  const data = Object.fromEntries(new FormData(subForm));
+  data.price = +data.price;
+  if (editingSub) Object.assign(editingSub, data);
+  else state.subs.push({ id: uid(), ...data });
+  rollRenewals(); save(); render();
+  toast(editingSub ? "Subscription updated" : "Subscription added");
+});
+$("#sub-delete").onclick = () => {
+  if (!confirm("Remove this subscription from SubHub? (This does not cancel it with the provider.)")) return;
+  state.subs = state.subs.filter(s => s !== editingSub);
+  save(); subDlg.close(); render(); toast("Removed");
+};
+
+/* ---------------- service dialog ---------------- */
+const svcDlg = $("#svc-dialog"), svcForm = $("#svc-form");
+let editingSvc = null;
+
+function openSvc(id) {
+  const s = id ? svc(id) : null;
+  editingSvc = s;
+  svcForm.reset();
+  $("#svc-title").textContent = s ? `Edit ${s.name}` : "Add a new service";
+  const deletable = s && state.custom.some(c => c.id === s.id);
+  $("#svc-delete").hidden = !deletable;
+  $("#svc-delete").textContent = s?.builtin ? "Restore default links" : "Delete service";
+  if (s) for (const k of ["name","category","signupUrl","manageUrl","cancelUrl","color","notes"]) svcForm[k].value = s[k] || (k === "color" ? "#3b5bdb" : "");
+  if (s) svcForm.plans.value = (s.plans || []).map(p => p.join(" | ")).join("\n");
+  if (s) svcForm.senders.value = (s.senders || []).join(", ");
+  svcDlg.showModal();
+}
+
+svcForm.addEventListener("submit", e => {
+  if (e.submitter?.value !== "save") return;
+  const data = Object.fromEntries(new FormData(svcForm));
+  data.plans = parsePlans(data.plans);
+  data.senders = parseSenders(data.senders);
+  let id = editingSvc?.id;
+  if (!id) { id = slug(data.name); while (svc(id)) id += "-2"; }
+  state.custom = state.custom.filter(c => c.id !== id);
+  state.custom.push({ id, ...data });
+  save(); render(); toast(editingSvc ? "Service updated" : `${data.name} added to the catalog`);
+});
+$("#svc-delete").onclick = () => {
+  const s = editingSvc;
+  const inUse = state.subs.some(x => x.serviceId === s.id);
+  if (!s.builtin && inUse && !confirm(`${s.name} is used by one of your subscriptions. Delete it anyway?`)) return;
+  state.custom = state.custom.filter(c => c.id !== s.id);
+  save(); svcDlg.close(); render(); toast(s.builtin ? "Default links restored" : "Service deleted");
+};
+
+/* ---------------- import / export ---------------- */
+function validService(s) {
+  return s && typeof s.name === "string" && s.name.trim() && safeUrl(s.manageUrl);
+}
+function readJson(input, cb) {
+  const f = input.files[0]; if (!f) return;
+  f.text().then(t => { try { cb(JSON.parse(t)); } catch (e) { alert("Couldn't read that file: " + e.message); } })
+         .finally(() => input.value = "");
+}
+
+$("#export-pack").onclick = () => {
+  if (!state.custom.length) return toast("Add a service first");
+  download("subhub-catalog-pack.json", { subhubPack: 1, name: "My SubHub catalog", exported: new Date().toISOString(),
+    services: state.custom.map(({ id, name, category, color, signupUrl, manageUrl, cancelUrl, notes, plans, senders }) =>
+      ({ id, name, category, color, signupUrl, manageUrl, cancelUrl, notes, senders: senders || [],
+         plans: (plans || []).map(([name, price, cycle]) => ({ name, price, cycle })) })) });
+};
+$("#import-pack").onchange = e => readJson(e.target, data => {
+  const list = Array.isArray(data) ? data : data.services;
+  if (!Array.isArray(list)) return alert("That doesn't look like a catalog pack (no \"services\" list).");
+  let added = 0, updated = 0, skipped = 0;
+  for (const raw of list) {
+    if (!validService(raw)) { skipped++; continue; }
+    const s = { id: slug(raw.id || raw.name), name: raw.name.trim(), category: raw.category || "Other",
+      color: /^#[0-9a-f]{6}$/i.test(raw.color) ? raw.color : "#868e96",
+      signupUrl: safeUrl(raw.signupUrl), manageUrl: safeUrl(raw.manageUrl), cancelUrl: safeUrl(raw.cancelUrl),
+      notes: String(raw.notes || ""),
+      senders: parseSenders(Array.isArray(raw.senders) ? raw.senders.join(",") : raw.senders),
+      plans: parsePlans((Array.isArray(raw.plans) ? raw.plans : [])
+        .map(p => Array.isArray(p) ? p.join("|") : `${p.name}|${p.price}|${p.cycle}`).join("\n")) };
+    svc(s.id) ? updated++ : added++;
+    state.custom = state.custom.filter(c => c.id !== s.id);
+    state.custom.push(s);
+  }
+  save(); render();
+  toast(`Pack imported: ${added} added, ${updated} updated${skipped ? `, ${skipped} skipped (invalid)` : ""}`);
+});
+
+$("#export-all").onclick = () => download(`subhub-backup-${new Date().toISOString().slice(0,10)}.json`, { subhubBackup: 1, ...state });
+$("#import-all").onchange = e => readJson(e.target, data => {
+  if (!data.subhubBackup || !Array.isArray(data.subs)) return alert("That isn't a SubHub backup file.");
+  if (!confirm("Replace all current data with this backup?")) return;
+  state = Object.assign(defaultState(), { subs: data.subs, custom: data.custom || [], accounts: data.accounts || {}, currency: data.currency || "USD" });
+  $("#currency").value = state.currency; save(); render(); toast("Backup restored");
+});
+$("#reset").onclick = () => {
+  if (!confirm("Delete all your subscriptions and custom services from this browser? This can't be undone.")) return;
+  state = defaultState(); save(); render(); toast("Everything reset");
+};
+
+/* ==================================================================
+ * EMAIL SCANNER
+ * Which sender domains belong to which service. `m` is an extra check
+ * for domains that send many kinds of mail (google.com, amazon.com…).
+ * Custom services add their own domains in the "Edit service" dialog.
+ * ================================================================== */
+const DETECT = {
+  netflix:     { d: ["netflix.com"] },
+  disneyplus:  { d: ["disneyplus.com", "disney.com"], m: /disney\s?\+|disney plus/i },
+  hulu:        { d: ["hulu.com"] },
+  primevideo:  { d: ["amazon.com", "amazon.co.uk", "amazon.ca", "amazon.de", "amazon.in", "amazon.com.au"],
+                 m: /prime membership|membership fee|prime video channel|your prime/i },
+  paramount:   { d: ["paramountplus.com"] },
+  peacock:     { d: ["peacocktv.com"] },
+  crunchyroll: { d: ["crunchyroll.com"] },
+  youtube:     { d: ["youtube.com", "google.com"], m: /youtube (premium|music|tv)/i },
+  twitch:      { d: ["twitch.tv"] },
+  spotify:     { d: ["spotify.com"] },
+  applemusic:  { d: ["apple.com", "itunes.com"], m: /receipt|subscription|renew/i },
+  audible:     { d: ["audible.com"] },
+  googleplay:  { d: ["google.com"], m: /google play/i },
+  googleone:   { d: ["google.com"], m: /google one|google ai (pro|ultra)/i },
+  microsoft:   { d: ["microsoft.com", "xbox.com"], m: /microsoft 365|game pass|xbox|subscription/i },
+  adobe:       { d: ["adobe.com"] },
+  canva:       { d: ["canva.com"] },
+  dropbox:     { d: ["dropbox.com"] },
+  github:      { d: ["github.com"], m: /receipt|payment|billing|subscription|copilot/i },
+  claude:      { d: ["anthropic.com", "claude.ai", "stripe.com"], m: /anthropic|claude/i },
+  chatgpt:     { d: ["openai.com", "stripe.com"], m: /openai|chatgpt/i },
+  duolingo:    { d: ["duolingo.com"], m: /super|subscription|receipt/i },
+  linkedin:    { d: ["linkedin.com"], m: /premium/i },
+  nyt:         { d: ["nytimes.com"], m: /subscription|receipt|payment/i },
+  patreon:     { d: ["patreon.com"], m: /receipt|payment|membership/i },
+};
+const BILLING = /receipt|invoice|payment|charged|billing|subscri|membership|renew|your plan|trial|order|purchase|cancel|welcome to/i;
+const SUBSCRIPTIONY = /subscription|subscribed|membership|renew|monthly|annual|yearly|per month|\/\s?mo\b|billing (period|cycle|date)|next (payment|billing)/i;
+const CANCEL = /cancel(l)?ed|cancellation|has ended|have ended|will end on|sorry to see you go|membership ended|subscription ended/i;
+const TRIAL = /free trial|trial (starts|started|has started|ends|begins|is ending)/i;
+const parseSenders = s => String(s || "").split(/[\s,]+/).map(x => x.trim().toLowerCase().replace(/^@/, "")).filter(Boolean);
+
+let scanFound = [], scanDone = false;
+const scanStatus = msg => $("#scan-status").textContent = msg;
+
+/* ---- MIME decoding (messages are handled as "binary strings": 1 char = 1 byte) ---- */
+const bytesToBin = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return s; };
+const binBytes = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
+function b64bytes(s) {
+  s = s.replace(/[^A-Za-z0-9+/]/g, ""); s += "===".slice(0, (4 - s.length % 4) % 4);
+  try { return binBytes(atob(s)); } catch { return new Uint8Array(); }
+}
+function qpBytes(s) {
+  s = s.replace(/=\r?\n/g, "");
+  const out = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "=" && /^[0-9A-F]{2}$/i.test(s.substr(i + 1, 2))) { out.push(parseInt(s.substr(i + 1, 2), 16)); i += 2; }
+    else out.push(s.charCodeAt(i) & 255);
+  }
+  return new Uint8Array(out);
+}
+const decodeAs = (bytes, cs) => { try { return new TextDecoder(cs || "utf-8").decode(bytes); } catch { return new TextDecoder().decode(bytes); } };
+/* Header text: raw UTF-8 bytes plus RFC 2047 "=?utf-8?B?...?=" words. */
+const hdr = s => decodeAs(binBytes(s)).replace(/\?=\s+=\?/g, "?==?").replace(/=\?([^?]+)\?([BQ])\?([^?]*)\?=/gi,
+  (_, cs, enc, t) => decodeAs(enc.toUpperCase() === "B" ? b64bytes(t) : qpBytes(t.replace(/_/g, " ")), cs));
+
+function splitHeaders(raw) {
+  const m = raw.match(/\r?\n\r?\n/);
+  return m ? [raw.slice(0, m.index), raw.slice(m.index + m[0].length)] : [raw, ""];
+}
+function parseHeaders(h) {
+  const out = {};
+  for (const line of h.replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/)) {
+    const m = line.match(/^([\w-]+):\s*(.*)$/);
+    if (m && !(m[1].toLowerCase() in out)) out[m[1].toLowerCase()] = m[2];
+  }
+  return out;
+}
+function htmlToText(html) {
+  html = html.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, " ").replace(/<(br|\/p|\/div|\/tr|\/td|\/li)[^>]*>/gi, " ");
+  return new DOMParser().parseFromString(html, "text/html").body?.textContent || "";
+}
+/* Returns readable text of a message body: prefers text/plain, falls back to HTML. */
+function bodyText(H, body, depth = 0) {
+  const ct = H["content-type"] || "text/plain";
+  const bm = ct.match(/boundary="?([^";]+)"?/i);
+  if (/multipart\//i.test(ct) && bm && depth < 6) {
+    let plain = "", html = "";
+    for (const part of body.split("--" + bm[1]).slice(1)) {
+      if (part.startsWith("--")) break;
+      const [h, b] = splitHeaders(part.replace(/^[ \t]*\r?\n/, ""));
+      const PH = parseHeaders(h);
+      if (/attachment/i.test(PH["content-disposition"] || "")) continue;
+      const t = bodyText(PH, b, depth + 1);
+      if (/text\/html/i.test(PH["content-type"] || "")) html ||= t; else plain ||= t;
+    }
+    return plain.trim().length > 40 ? plain : html || plain;
+  }
+  if (!/^\s*text\//i.test(ct)) return "";
+  const enc = (H["content-transfer-encoding"] || "").trim().toLowerCase();
+  const bytes = enc === "base64" ? b64bytes(body) : enc === "quoted-printable" ? qpBytes(body) : binBytes(body);
+  const text = decodeAs(bytes, (ct.match(/charset="?([^";\s]+)/i) || [])[1]);
+  return /html/i.test(ct) ? htmlToText(text) : text;
+}
+
+/* ---- detection ---- */
+const AMT = /(US\$|CA\$|C\$|AU\$|A\$|\$|€|£|₹|৳|¥)\s?(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d{1,6}(?:[.,]\d{2})?)(?!\d)|(\d{1,6}[.,]\d{2})\s?(USD|EUR|GBP|CAD|AUD|INR|JPY|BDT)\b/g;
+function findAmount(t) {
+  let best = null;
+  for (const m of t.matchAll(AMT)) {
+    let num = m[2] || m[3];
+    num = /^\d+,\d{2}$/.test(num) ? num.replace(",", ".") : num.replace(/,/g, "");
+    const value = parseFloat(num);
+    if (!(value > 0) || value > 5000) continue;
+    const before = t.slice(Math.max(0, m.index - 60), m.index).toLowerCase();
+    if (/total/.test(before)) return { value, cur: m[1] || m[4] };
+    const c = { value, cur: m[1] || m[4], score: /amount|charged|billed|price|plan|subscription|renew|pay/.test(before) ? 2 : 1 };
+    if (!best || c.score > best.score) best = c;
+  }
+  return best;
+}
+const cycleOf = t => /per year|\/\s?yr\b|\/\s?year|annual|yearly|12[- ]months?/i.test(t) ? "yearly"
+  : /per week|weekly/i.test(t) ? "weekly" : /every 3 months|quarterly/i.test(t) ? "quarterly" : "monthly";
+const baseDomain = d => d.split(".").slice(/\.(co|com|org|net|ac)\.[a-z]{2}$/.test(d) ? -3 : -2).join(".");
+const ownsDomain = (s, domain) => (s.senders || []).some(d => domain === d || domain.endsWith("." + d));
+
+function analyze(raw, since, services) {
+  const [h, body] = splitHeaders(raw.replace(/^From [^\n]*\n/, "").replace(/^\d+\s*\r?\n/, "")); // mbox / .emlx prefixes
+  const H = parseHeaders(h);
+  const date = new Date(H.date);
+  if (isNaN(date) || date < since) return null;
+  const subject = hdr(H.subject || ""), from = hdr(H.from || "");
+  const email = ((from.match(/<([^>]+)>/) || [, from])[1] || "").trim().toLowerCase();
+  const domain = (email.split("@")[1] || "").replace(/[^a-z0-9.-]/g, "");
+  if (!domain) return null;
+  const candidates = services.filter(s => ownsDomain(s, domain));
+  if (!candidates.length && !BILLING.test(subject)) return null; // cheap filter before decoding the body
+
+  const text = bodyText(H, body.slice(0, 400000)).replace(/\s+/g, " ").slice(0, 20000);
+  const blob = subject + " " + text;
+  let s = null;
+  if (candidates.length) {
+    s = candidates.find(c => !c.must || c.must.test(subject + " " + text.slice(0, 4000)));
+    if (!s) return null;                                           // e.g. an Amazon order that isn't Prime
+    if (!BILLING.test(subject) && !BILLING.test(text.slice(0, 1500))) return null; // marketing mail
+  }
+  const kind = CANCEL.test(subject) ? "cancel" : TRIAL.test(subject) ? "trial" : "charge";
+  const amt = kind === "cancel" ? null : findAmount(text);
+  if (!s && (!amt || !SUBSCRIPTIONY.test(blob))) return null;
+  if (s && kind === "charge" && !amt) return null;
+
+  let cycle = cycleOf(blob), plan = "";
+  const byPrice = amt && s?.plans?.find(p => Math.abs(p[1] - amt.value) < 0.01);
+  if (byPrice) [plan, , cycle] = byPrice;
+  else if (s?.plans) plan = ([...s.plans].sort((a, b) => b[0].length - a[0].length)
+    .find(p => new RegExp("\\b" + p[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(blob)) || [""])[0];
+  const fromName = from.replace(/<[^>]*>/, "").replace(/"/g, "").trim();
+  const base = baseDomain(domain);
+  return { key: s ? s.id : "new:" + base, serviceId: s?.id, domain: base,
+    name: s?.name || (fromName && !/@/.test(fromName) ? fromName : base), subject, date,
+    amount: amt?.value, cur: amt?.cur, cycle, plan, kind };
+}
+
+function collect(map, r) {
+  const g = map.get(r.key) || { key: r.key, serviceId: r.serviceId, domain: r.domain, name: r.name, charges: 0, latest: null, latestCharge: null };
+  if (r.kind === "charge") g.charges++;
+  if (!g.latest || r.date > g.latest.date) g.latest = r;
+  if (r.kind !== "cancel" && (!g.latestCharge || r.date > g.latestCharge.date)) g.latestCharge = r;
+  map.set(r.key, g);
+}
+function nextFrom(date, cycle) {
+  const d = new Date(date); d.setHours(0, 0, 0, 0);
+  const step = { weekly: () => d.setDate(d.getDate() + 7), monthly: () => d.setMonth(d.getMonth() + 1),
+                 quarterly: () => d.setMonth(d.getMonth() + 3), yearly: () => d.setFullYear(d.getFullYear() + 1) }[cycle];
+  do step(); while (d < today());
+  return d.toISOString().slice(0, 10);
+}
+function sinceDate() { const d = today(); d.setMonth(d.getMonth() - +$("#scan-months").value); return d; }
+
+function finishScan(map, n) {
+  const tracked = new Set(state.subs.map(s => s.serviceId));
+  scanFound = [...map.values()].map(g => {
+    const c = g.latestCharge || g.latest;
+    const status = g.latest.kind === "cancel" ? "cancelled" : g.latest.kind === "trial" ? "trial" : "active";
+    const already = !!g.serviceId && tracked.has(g.serviceId);
+    return { ...g, plan: c.plan || "", price: c.amount ?? "", cycle: c.cycle, status, already,
+      nextRenewal: status === "cancelled" ? "" : nextFrom(c.date, c.cycle),
+      checked: status !== "cancelled" && !already && (!!g.serviceId || g.charges >= 2) };
+  }).sort((a, b) => b.checked - a.checked || a.name.localeCompare(b.name));
+  scanDone = true;
+  scanStatus(`Scanned ${n.toLocaleString()} emails and found ${scanFound.length} possible subscription${scanFound.length === 1 ? "" : "s"}.`);
+  renderScan();
+}
+
+/* ---- source 1: exported files (.mbox / .eml / .emlx) ---- */
+async function* mboxMessages(file) {
+  const CHUNK = 8 << 20; let carry = "";
+  for (let off = 0; off < file.size; off += CHUNK) {
+    const pieces = (carry + bytesToBin(new Uint8Array(await file.slice(off, off + CHUNK).arrayBuffer())))
+      .split(/\n(?=From [^\n]*\n)/);
+    carry = pieces.pop();
+    yield* pieces;
+  }
+  if (carry.trim()) yield carry;
+}
+async function scanFiles(fileList) {
+  const files = [...fileList].filter(f => f.name === "mbox" || /\.(mbox|eml|emlx)$/i.test(f.name));
+  if (!files.length) return toast("No email files found (.mbox, .eml or .emlx)");
+  const since = sinceDate(), services = catalog(), map = new Map();
+  let n = 0;
+  scanFound = []; scanDone = false; renderScan();
+  for (const f of files) {
+    const isMbox = bytesToBin(new Uint8Array(await f.slice(0, 5).arrayBuffer())) === "From ";
+    const messages = isMbox ? mboxMessages(f) : [bytesToBin(new Uint8Array(await f.slice(0, 5 << 20).arrayBuffer()))];
+    for await (const raw of messages) {
+      n++;
+      try { const r = analyze(raw, since, services); if (r) collect(map, r); } catch (e) { console.warn("Skipped an email:", e); }
+      if (n % 300 === 0) { scanStatus(`Reading ${f.name}: ${n.toLocaleString()} emails, ${map.size} found so far…`); await new Promise(r => setTimeout(r)); }
+    }
+  }
+  finishScan(map, n);
+}
+
+/* ---- source 2: Gmail API (read-only) ---- */
+const loadScript = src => new Promise((res, rej) => {
+  if (document.querySelector(`script[src="${src}"]`)) return res();
+  const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Couldn't load Google sign-in. Are you online?"));
+  document.head.appendChild(s);
+});
+async function scanGmail() {
+  const clientId = $("#g-client").value.trim();
+  if (!clientId) return alert("Paste your Google OAuth client ID first (see the one-time setup steps).");
+  if (!/^https?:$/.test(location.protocol))
+    return alert("Google sign-in only works when SubHub is opened from a web address such as http://localhost:8000, not as a file. See step 4 of the setup.");
+  state.gmailClientId = clientId; save();
+  try {
+    scanStatus("Waiting for Google sign-in…");
+    await loadScript("https://accounts.google.com/gsi/client");
+    const token = await new Promise((res, rej) => google.accounts.oauth2.initTokenClient({
+      client_id: clientId, scope: "https://www.googleapis.com/auth/gmail.readonly",
+      callback: r => r.error ? rej(new Error(r.error_description || r.error)) : res(r.access_token),
+      error_callback: e => rej(new Error(e.message || e.type)),
+    }).requestAccessToken());
+    const api = async path => {
+      const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/" + path, { headers: { Authorization: "Bearer " + token } });
+      if (!r.ok) throw new Error(`Gmail said ${r.status}: ${(await r.text()).slice(0, 200)}`);
+      return r.json();
+    };
+    const services = catalog(), since = sinceDate(), map = new Map();
+    const senders = [...new Set(services.flatMap(s => s.senders || []))];
+    const q = `newer_than:${$("#scan-months").value}m (subject:(receipt OR invoice OR subscription OR renewal OR renew OR membership OR payment OR billing OR trial OR canceled OR cancelled) OR from:(${senders.join(" OR ")}))`;
+    let ids = [], pageToken = "";
+    do {
+      const d = await api(`messages?maxResults=500&q=${encodeURIComponent(q)}${pageToken ? "&pageToken=" + pageToken : ""}`);
+      ids.push(...(d.messages || []).map(m => m.id));
+      pageToken = d.nextPageToken;
+      scanStatus(`Found ${ids.length} candidate emails…`);
+    } while (pageToken && ids.length < 3000);
+    const total = ids.length; let done = 0;
+    scanFound = []; scanDone = false; renderScan();
+    const worker = async () => {
+      while (ids.length) {
+        const m = await api(`messages/${ids.pop()}?format=raw`);
+        try { const r = analyze(bytesToBin(b64bytes(m.raw.replace(/-/g, "+").replace(/_/g, "/"))), since, services); if (r) collect(map, r); }
+        catch (e) { console.warn("Skipped an email:", e); }
+        if (++done % 20 === 0) scanStatus(`Reading Gmail: ${done} of ${total}, ${map.size} found so far…`);
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    finishScan(map, total);
+  } catch (e) {
+    scanStatus("");
+    alert("Gmail scan failed: " + e.message);
+  }
+}
+
+/* ---- review results ---- */
+function renderScan() {
+  const el = $("#scan-results");
+  // While results wait for review, "Add selected" is the screen's one filled button.
+  $("#view-scan").classList.toggle("reviewing", scanDone && scanFound.length > 0);
+  if (!scanDone) { el.innerHTML = ""; return; }
+  if (!scanFound.length) {
+    el.innerHTML = `<div class="empty"><h2>Nothing found</h2><p>No receipts or renewal emails turned up. Try a longer look-back period, or another mailbox.</p></div>`;
+    return;
+  }
+  const cycles = ["monthly", "yearly", "weekly", "quarterly"];
+  el.innerHTML = `<div class="page-head"><div><h2>Found in your email</h2>
+      <p class="meta">Tick the ones to track and fix anything that looks wrong. New services also get added to your catalog.</p></div></div>
+    <table class="ledger"><thead><tr><th scope="col"><span class="sr">Add</span></th><th scope="col">Service</th><th scope="col">Plan</th>
+      <th scope="col">Price</th><th scope="col">Billing</th><th scope="col">Latest email</th></tr></thead><tbody>
+    ${scanFound.map((r, i) => {
+      const svcObj = r.serviceId && svc(r.serviceId);
+      const tags = [
+        r.status === "cancelled" && `<span class="tag tag--out">Cancelled</span>`,
+        r.status === "trial" && `<span class="tag tag--in">Free trial</span>`,
+        r.already && `<span class="tag">Already tracking, will update</span>`,
+      ].filter(Boolean).join("");
+      const name = svcObj ? svcObj.name : r.name;
+      return `<tr>
+        <td data-label="Add"><input type="checkbox" data-i="${i}" data-f="checked" ${r.checked ? "checked" : ""} aria-label="Add ${esc(name)}"></td>
+        <td class="wide" data-label="Service">${svcObj ? `<div class="svc">${logo(svcObj)}<div class="svc-name">${esc(svcObj.name)}</div></div>`
+              : `<input data-i="${i}" data-f="name" value="${esc(r.name)}" aria-label="Name for the new service"><div class="meta">New service from ${esc(r.domain)}</div>`}
+          ${tags ? `<div class="tags" style="margin-top:var(--space-xs)">${tags}</div>` : ""}</td>
+        <td data-label="Plan"><input data-i="${i}" data-f="plan" value="${esc(r.plan)}" aria-label="Plan for ${esc(name)}"></td>
+        <td data-label="Price"><input data-i="${i}" data-f="price" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(r.price)}" style="width:6.5rem" aria-label="Price for ${esc(name)}">
+          ${r.latestCharge?.cur && !/^\$|USD$/.test(r.latestCharge.cur) ? `<div class="meta">in ${esc(r.latestCharge.cur)}</div>` : ""}</td>
+        <td data-label="Billing"><select data-i="${i}" data-f="cycle" aria-label="Billing cycle for ${esc(name)}">${cycles.map(c => `<option${c === r.cycle ? " selected" : ""}>${c}</option>`).join("")}</select></td>
+        <td class="wide" data-label="Latest email">${esc(r.latest.subject)}
+          <div class="meta">${r.latest.date.toLocaleDateString()}, ${r.charges} receipt${r.charges === 1 ? "" : "s"}</div></td></tr>`;
+    }).join("")}</tbody></table>
+    <div class="actions" style="justify-content:flex-end;margin-top:var(--space-md)">
+      <button type="button" id="scan-clear">Discard results</button><button type="button" class="primary" id="scan-add">Add selected</button></div>`;
+}
+$("#scan-results").addEventListener("input", e => {
+  const { i, f } = e.target.dataset; if (i === undefined) return;
+  scanFound[i][f] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+});
+function addScanned() {
+  let added = 0, updated = 0;
+  for (const r of scanFound.filter(r => r.checked)) {
+    let id = r.serviceId;
+    if (!id) {
+      id = slug(r.name);
+      if (!svc(id)) state.custom.push({ id, name: r.name.trim() || r.domain, category: "Other", color: "#868e96", senders: [r.domain],
+        signupUrl: `https://${r.domain}/`, manageUrl: `https://${r.domain}/`, cancelUrl: "", plans: [],
+        notes: "Added from an email scan. Use Edit to set its exact account page." });
+    }
+    const data = { serviceId: id, plan: r.plan, price: +r.price || 0, cycle: r.cycle, nextRenewal: r.nextRenewal,
+      status: r.status === "trial" ? "trial" : "active" };
+    const existing = state.subs.find(s => s.serviceId === id);
+    if (existing) { Object.assign(existing, data); updated++; }
+    else { state.subs.push({ id: uid(), ...data, paidWith: "", notes: `Found in email: "${r.latest.subject}"` }); added++; }
+  }
+  scanFound = []; scanDone = false; scanStatus("");
+  rollRenewals(); save(); render();
+  toast(`${added} subscription${added === 1 ? "" : "s"} added${updated ? `, ${updated} updated` : ""}`);
+}
+
+$("#scan-files").onchange = $("#scan-folder").onchange = e => { scanFiles(e.target.files); e.target.value = ""; };
+$("#g-scan").onclick = scanGmail;
+$("#g-client").value = state.gmailClientId || "";
+if (/^https?:$/.test(location.protocol)) { $("#g-origin").textContent = location.origin; $("#g-local-step").hidden = true; }
+
+/* Installable app: the offline cache only runs from a web address, never from a file. */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol))
+  navigator.serviceWorker.register("sw.js").catch(e => console.warn("Offline cache unavailable:", e));
+const dz = $("#drop-zone");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("over"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("over"); scanFiles(e.dataTransfer.files); });
+$("#scan-results").addEventListener("click", e => {
+  if (e.target.id === "scan-add") addScanned();
+  if (e.target.id === "scan-clear") { scanFound = []; scanDone = false; scanStatus(""); renderScan(); }
+});
+
+/* ---------------- wiring ---------------- */
+$("#currency").value = state.currency;
+$("#currency").onchange = e => { state.currency = e.target.value; save(); render(); };
+$("#add-sub").onclick = () => openSub();
+$("#add-service").onclick = $("#add-service-2").onclick = () => openSvc();
+["#mine-search", "#mine-sort", "#cat-search", "#cat-filter"].forEach(s => $(s).addEventListener("input", render));
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.editSub) openSub(state.subs.find(s => s.id === t.dataset.editSub));
+  else if (t.dataset.track) openSub(null, { serviceId: t.dataset.track });
+  else if (t.dataset.subscribe) subscribe(t.dataset.subscribe, +t.dataset.plan);
+  else if (t.dataset.connect) openConnect(t.dataset.connect);
+  else if (t.dataset.editSvc) openSvc(t.dataset.editSvc);
+  else if (t.id === "add-from-empty") openSvc();
+  else if (t.dataset.goto) showView(t.dataset.goto);
+});
+
+rollRenewals();
+showView(location.hash.slice(1));
+</script>
+</body>
+</html>
